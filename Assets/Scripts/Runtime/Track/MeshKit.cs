@@ -137,6 +137,66 @@ namespace TurboRush.Track
             }
         }
 
+        /// <summary>
+        /// Smooth grid surface with shared vertices: rows × cols points, row-major. Columns wrap round when wrap is set.
+        /// Vertex normals are averaged from the faces around each vertex, so the surface shades without facets.
+        /// The winding is chosen so the first quad faces viewFrom.
+        /// </summary>
+        public void Surface(IList<Vector3> p, IList<Color> col, int rows, int cols, bool wrap, Vector3 viewFrom)
+        {
+            if (rows < 2 || cols < 2 || p.Count != rows * cols || col.Count != p.Count) throw new System.ArgumentException("Surface grid size");
+            MakeExplicit();
+            int i0 = V.Count;
+            for (int k = 0; k < p.Count; k++) Add(p[k], col[k], Vector2.zero);
+            Vector3 f0 = Vector3.Cross(p[cols] - p[0], p[cols + 1] - p[0]);
+            bool flip = Vector3.Dot(f0, viewFrom - p[0]) < 0f;
+            var acc = new Vector3[p.Count];
+            void Face(int a, int b, int c)
+            {
+                if (flip) { int t = b; b = c; c = t; }
+                T.Add(i0 + a); T.Add(i0 + b); T.Add(i0 + c);
+                Vector3 f = Vector3.Cross(p[b] - p[a], p[c] - p[a]);
+                acc[a] += f; acc[b] += f; acc[c] += f;
+            }
+            int cmax = wrap ? cols : cols - 1;
+            for (int r = 0; r < rows - 1; r++)
+            for (int c = 0; c < cmax; c++)
+            {
+                int a = r * cols + c, b = r * cols + (c + 1) % cols, d = a + cols, e = b + cols;
+                Face(a, d, e);
+                Face(a, e, b);
+            }
+            for (int k = 0; k < acc.Length; k++) N.Add(acc[k].sqrMagnitude > 1e-12f ? acc[k].normalized : Vector3.up);
+        }
+
+        /// <summary>
+        /// Smooth ellipsoid (lon × lat grid, shared vertices, true ellipsoid normals), coloured from bottom to top.
+        /// flatBottom in [-1, 1] squashes everything below that height (in radii) flat, as for a cartoon cloud.
+        /// </summary>
+        public void Ellipsoid(Vector3 center, Vector3 scale, Color top, Color bottom, int lon = 10, int lat = 6, float flatBottom = -1f)
+        {
+            MakeExplicit();
+            int i0 = V.Count, cols = lon + 1;
+            for (int j = 0; j <= lat; j++)
+            for (int i = 0; i <= lon; i++)
+            {
+                float phi = j / (float)lat * Mathf.PI, th = i / (float)lon * Mathf.PI * 2f;
+                Vector3 d = new Vector3(Mathf.Sin(phi) * Mathf.Cos(th), Mathf.Cos(phi), Mathf.Sin(phi) * Mathf.Sin(th));
+                Vector3 n = new Vector3(d.x / scale.x, d.y / scale.y, d.z / scale.z).normalized;
+                if (d.y < flatBottom) { d.y = flatBottom; n = Vector3.Slerp(n, Vector3.down, 0.6f).normalized; }
+                Add(center + Vector3.Scale(d, scale), Color.Lerp(bottom, top, d.y * 0.5f + 0.5f), Vector2.zero);
+                N.Add(n);
+            }
+            for (int j = 0; j < lat; j++)
+            for (int i = 0; i < lon; i++)
+            {
+                int a = i0 + j * cols + i, b = a + 1, c = a + cols, e = c + 1;
+                // outward-facing (clockwise seen from outside)
+                T.Add(a); T.Add(b); T.Add(e);
+                T.Add(a); T.Add(e); T.Add(c);
+            }
+        }
+
         /// <summary>Oriented box. rot rotates the local axes; size is full extents.</summary>
         public void Box(Vector3 center, Vector3 size, Quaternion rot, Color col, Color? top = null)
         {

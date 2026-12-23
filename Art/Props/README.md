@@ -15,7 +15,7 @@ blender -b --factory-startup -P Tools/Blender/props.py     # PROPS_DRAFT=1 for a
 | Pine | 2 | 74–92 | 3–4 jagged tiers |
 | Palm | 2 | 264 | curved ringed trunk, 6 double-sided fronds, coconuts (Coastal) |
 | Cactus | 2 | 154–218 | ribbed saguaro with arms and a pink flower (Desert) |
-| Rock | 3 | 80 | faceted (tint A = track rock colour) |
+| Rock | 3 | 320 | smooth weathered boulder (tint A = track rock colour) |
 | Bush | 1 | 120 | three lumps |
 | House | cottage, two-storey | 310, 444 | windows, door, chimney / porch (tint A walls, tint B roof) |
 | Beach hut | 1 | 310 | on stilts with a deck and a striped awning (Coastal) |

@@ -42,7 +42,7 @@ namespace TurboRush.Tests
             foreach (Mesh m in lib.pines) Check(m, 160, true, true);
             foreach (Mesh m in lib.palms) Check(m, 280, true, true);
             foreach (Mesh m in lib.cacti) Check(m, 240, true, false);
-            foreach (Mesh m in lib.rocks) Check(m, 100, true, true);
+            foreach (Mesh m in lib.rocks) Check(m, 340, true, true);
             foreach (Mesh m in lib.bushes) Check(m, 140, true, true);
             foreach (Mesh m in lib.houses) Check(m, 460, true, true);
             foreach (Mesh m in lib.huts) Check(m, 460, true, true);

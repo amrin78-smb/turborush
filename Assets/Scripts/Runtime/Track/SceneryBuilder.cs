@@ -235,25 +235,7 @@ namespace TurboRush.Track
             if (def.mountainRing && q.distantMountains)
             {
                 float ringR = Mathf.Min(radius + 250f, q.farClip * 0.82f);
-                int peaks = 34;
-                for (int i = 0; i < peaks; i++)
-                {
-                    float ang = i / (float)peaks * Mathf.PI * 2f + (float)rng.NextDouble() * 0.12f;
-                    float rr = ringR * (0.92f + (float)rng.NextDouble() * 0.16f);
-                    Vector3 p = new Vector3(ctr.x + Mathf.Cos(ang) * rr, def.groundHeight - 25f, ctr.z + Mathf.Sin(ang) * rr);
-                    float h = 110f + (float)rng.NextDouble() * 170f;
-                    float br = 110f + (float)rng.NextDouble() * 110f;
-                    if (def.theme == TrackTheme.Desert)
-                    {
-                        // Mesas: flat-topped buttes.
-                        far.Prism(p, Vector3.up, br, br * 0.72f, h * 0.6f, 7, c.mountain, (float)rng.NextDouble(), Color.Lerp(c.mountain, Color.white, 0.15f));
-                    }
-                    else
-                    {
-                        far.Prism(p, Vector3.up, br, br * 0.33f, h * 0.72f, 6, c.mountain, (float)rng.NextDouble(), c.mountain);
-                        far.Prism(p + Vector3.up * h * 0.72f, Vector3.up, br * 0.33f, 0f, h * 0.28f, 6, def.theme == TrackTheme.Skyway ? Color.white : Color.Lerp(c.mountain, Color.white, 0.25f), (float)rng.NextDouble());
-                    }
-                }
+                Mountains(far, def, q, ctr, ringR, rng);
             }
             int clouds = Mathf.RoundToInt(def.cloudCount * Mathf.Lerp(0.6f, 1f, density));
             for (int i = 0; i < clouds; i++)
@@ -267,13 +249,102 @@ namespace TurboRush.Track
                 far.Emission = 0.55f; // soft, bright clouds rather than grey rocks
                 for (int k = 0; k < puffs; k++)
                 {
-                    Vector3 off = new Vector3(((float)rng.NextDouble() - 0.5f) * 50f, ((float)rng.NextDouble() - 0.3f) * 6f, ((float)rng.NextDouble() - 0.5f) * 22f);
-                    float s = 14f + (float)rng.NextDouble() * 16f;
-                    far.Blob(p + off, new Vector3(s * 1.5f, s * 0.45f, s), Color.white, new Color(0.92f, 0.95f, 1f), rng.Next(), 0.08f);
+                    // Smooth puffs with flat bases; the middle ones are taller so each cloud has a rounded crown.
+                    float mid = 1f - Mathf.Abs(k - (puffs - 1) * 0.5f) / puffs;
+                    Vector3 off = new Vector3((k - (puffs - 1) * 0.5f) * 15f + ((float)rng.NextDouble() - 0.5f) * 8f, 0f, ((float)rng.NextDouble() - 0.5f) * 16f);
+                    float s = (11f + (float)rng.NextDouble() * 9f) * (0.75f + 0.5f * mid);
+                    far.Ellipsoid(p + off, new Vector3(s * 1.35f, s * 0.75f, s), Color.white, new Color(0.84f, 0.89f, 0.97f), 9, 5, -0.35f);
                 }
                 far.Emission = 0f;
             }
             if (far.VertexCount > 0) TrackBuilder.AddRenderer(root, "FarScenery", far.ToMesh("FarScenery"), mats.vertexLit);
+        }
+
+        /// <summary>
+        /// Distant ranges: two continuous rings (tall far range, lower foothills in front) of smooth-shaded surface with a
+        /// ridge line made from overlapping peaks, snow caps above a noisy snow line, and flat-topped banded mesas in the
+        /// desert. One surface per ring, so the silhouette has no gaps and no facets.
+        /// </summary>
+        private static void Mountains(MeshKit far, TrackDefinition def, QualityProfile q, Vector3 ctr, float ringR, System.Random rng)
+        {
+            TrackPalette c = def.palette;
+            bool desert = def.theme == TrackTheme.Desert;
+            int segs = q.level == 0 ? 144 : 200;
+            Color rock = c.mountain;
+            Color foot = desert ? Color.Lerp(c.mountain, c.sceneryAlt, 0.35f) : Color.Lerp(c.mountain, c.scenery, 0.4f) * 0.9f;
+            float snowLine = def.theme == TrackTheme.Skyway ? 0.5f : 0.66f;
+            Range(far, def, ctr, rng, segs, ringR * 0.97f, ringR * 1.08f, desert ? 75f : 150f, desert ? 150f : 290f, 13, rock, desert ? -1f : snowLine, desert);
+            Range(far, def, ctr, rng, segs, ringR * 0.80f, ringR * 0.88f, desert ? 35f : 55f, desert ? 75f : 125f, 17, foot, -1f, desert);
+        }
+
+        private static void Range(MeshKit far, TrackDefinition def, Vector3 ctr, System.Random rng, int segs, float rFront, float rRidge,
+                                  float hMin, float hMax, int peaks, Color rock, float snowLine, bool mesa)
+        {
+            var pa = new float[peaks];
+            var ph = new float[peaks];
+            var pw = new float[peaks];
+            for (int i = 0; i < peaks; i++)
+            {
+                pa[i] = (i + (float)rng.NextDouble() * 0.7f) / peaks * Mathf.PI * 2f;
+                ph[i] = hMin + (float)rng.NextDouble() * (hMax - hMin);
+                pw[i] = (mesa ? 0.16f : 0.13f) + (float)rng.NextDouble() * 0.14f;
+            }
+            float off = (float)rng.NextDouble() * 100f;
+            float Detail(float th, float freq) => Mathf.PerlinNoise(off + Mathf.Cos(th) * freq + 50f, off + Mathf.Sin(th) * freq + 50f);
+
+            // Ridge height: a soft maximum of the peaks (round bells; plateaus for mesas) over a low continuous floor.
+            float Ridge(float th)
+            {
+                const float k = 6f;
+                float sum = Mathf.Pow(hMin * (0.35f + 0.3f * Detail(th, 2.5f)), k);
+                for (int i = 0; i < peaks; i++)
+                {
+                    float d = Mathf.DeltaAngle(th * Mathf.Rad2Deg, pa[i] * Mathf.Rad2Deg) * Mathf.Deg2Rad / pw[i];
+                    float b = mesa ? 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 1.05f, Mathf.Abs(d))) : Mathf.Exp(-d * d * 1.6f);
+                    sum += Mathf.Pow(ph[i] * b, k);
+                }
+                float h = Mathf.Pow(sum, 1f / k);
+                return h * (mesa ? 1f : 0.9f + 0.2f * Detail(th, 9f));
+            }
+
+            // Profile rows from the foot (front) up to the ridge, then down the hidden back side.
+            float[] ts = { 0f, 0.14f, 0.3f, 0.46f, 0.6f, 0.73f, 0.85f, 0.94f, 1f, 1.25f, 1.6f };
+            int rows = ts.Length;
+            float baseY = def.groundHeight - 30f;
+            float depth = rRidge - rFront;
+            var pts = new Vector3[rows * segs];
+            var cols = new Color[rows * segs];
+            Color snow = new Color(0.95f, 0.97f, 1f);
+            for (int s = 0; s < segs; s++)
+            {
+                float th = s / (float)segs * Mathf.PI * 2f;
+                float H = Ridge(th) + 30f;
+                float tone = 0.93f + 0.14f * Detail(th, 5f);
+                Vector3 dir = new Vector3(Mathf.Cos(th), 0f, Mathf.Sin(th));
+                for (int r = 0; r < rows; r++)
+                {
+                    float t = ts[r];
+                    float lift; // 0..1 of H
+                    if (t <= 1f)
+                        lift = mesa ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.05f, 0.6f, t)) * 0.97f + 0.03f * t
+                                    : Mathf.Pow(Mathf.SmoothStep(0f, 1f, t), 0.85f);
+                    else lift = 1f - Mathf.SmoothStep(0f, 1f, (t - 1f) / 0.6f);
+                    float rad = rFront + depth * t + (Detail(th, 4f) - 0.5f) * depth * 0.5f; // ridge not a perfect circle
+                    float y = baseY + H * lift;
+                    pts[r * segs + s] = ctr + dir * rad + Vector3.up * (y - ctr.y);
+                    Color col = rock * Mathf.Lerp(0.8f, 1.06f, Mathf.Clamp01(lift)) * tone;
+                    if (mesa) col *= 0.94f + 0.06f * Mathf.Sin(y * 0.16f) + 0.04f * Mathf.Sin(y * 0.41f + 1.3f); // sandstone bands
+                    if (snowLine > 0f)
+                    {
+                        float rel = (y - baseY) / (H + 1e-3f) + (Detail(th, 14f) - 0.5f) * 0.18f;
+                        float hFrac = (H - 30f) / 300f; // only tall peaks carry snow
+                        col = Color.Lerp(col, snow, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(snowLine, snowLine + 0.1f, rel)) * Mathf.Clamp01((hFrac - 0.3f) * 4f));
+                    }
+                    col.a = 1f;
+                    cols[r * segs + s] = col;
+                }
+            }
+            far.Surface(pts, cols, rows, segs, true, ctr);
         }
 
         private static float Noise(float x, float z, float scale) => Mathf.PerlinNoise(x * scale + 1000f, z * scale + 1000f);

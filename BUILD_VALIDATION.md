@@ -51,6 +51,18 @@ Screenshots: `Docs/screenshots/` (contact sheet: `layout_contact_sheet.png`).
 **Pending physical-device validation.** No device was attached to the build machine.
 Second-launch regression, FPS, thermals, selected graphics API: follow `Docs/REDMI_A3_TEST_CHECKLIST.md` and record the results here.
 
+## 0.6.1 (versionCode 10), smooth background scenery: release APK, 2026-12-23
+`Tools/verify_apk.sh` **PASS** (`Docs/validation/RC_0.6.1_release_apk.txt`): `arm64-v8a` + `armeabi-v7a`, PowerVR filter packaged,
+landscape, no INTERNET. Size 59,064,593 bytes · SHA-256 `0d464e53345b67cbf3cde608cdbe82080547a07297448b58c07f4843007333f7`.
+
+| Check | Result |
+|---|---|
+| Props (`props.py`) | all within budget; rocks 320 tris smooth (budget raised 100 → 340, `PropModelTests` updated) |
+| EditMode / PlayMode tests | 68/68 and 3/3 passed |
+| Low-preset geometry per track (`SceneryBudgetTests`) | 61k–100k triangles (was 46k–85k), budget 120k; renderers unchanged |
+| Linux autopilot 1920×1080 | Hilltop/High, Desert/High, Skyway/High, Hilltop/Low, Desert/Low: PASS, 0 errors (`Docs/screenshots/m12d_*.png`) |
+| Redmi A3: look and FPS | **Pending physical-device validation** |
+
 ## 0.6.0 (versionCode 9), premium-toy car line-up: release APK, 2026-12-23
 `Tools/verify_apk.sh` **PASS** (`Docs/validation/RC_0.6.0_release_apk.txt`): `arm64-v8a` + `armeabi-v7a`, PowerVR filter packaged,
 landscape, no INTERNET. Size 59,040,581 bytes · SHA-256 `1c6aa79e444a7e9bf25b47724d2aba1e400c9859fb680f0b8b7e7df3cef83d2e`.

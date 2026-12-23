@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.1 (versionCode 10) — 2026-12-23: smooth mountains and background scenery
+- **Mountains**: the 34 separate six-sided pyramids are replaced by two continuous, smooth-shaded ranges round each track
+  (a tall far range and lower foothills in front, tinted towards the grass). Ridge lines come from overlapping rounded peaks
+  plus gentle noise, so there are no gaps or facets. Snow caps sit above a soft, uneven snow line on the tall peaks (lower on
+  Skyway). Desert Dash gets flat-topped sandstone mesas with soft banding instead of faceted buttes.
+- **Clouds**: smooth puffs with flat bases and a rounded crown, in place of the faceted blobs.
+- **Rocks**: the Blender boulders are smooth-shaded and rounder (320 triangles, was 80 faceted), most visible in the desert.
+- New `MeshKit.Surface` (smooth shared-vertex grid) and `MeshKit.Ellipsoid`. Low-preset geometry per track is now about
+  61k–100k triangles (budget 120k); draw calls unchanged (mountains and clouds stay in the one far-scenery mesh).
+
 ## 0.6.0 (versionCode 9) — 2026-12-23: all cars rebuilt as premium toys
 - **Zoom, Sunny, Mint, Grape, Tango, Frost and Bolt** now get the Blaze treatment: smooth rounded bodies, shiny clear-coat paint
   with sky reflections, chrome, door mirrors, proper lamps and spoked wheels. Each keeps its own look from its brief:

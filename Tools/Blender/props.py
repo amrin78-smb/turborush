@@ -13,7 +13,7 @@ OUT = os.path.normpath(OUT)
 DRAFT = os.environ.get("PROPS_DRAFT") == "1"
 
 # Triangle budgets (the Redmi A3 shows ~45 % of the props on Low; see SceneryBuilder).
-BUDGET = {"tree": 220, "pine": 160, "palm": 280, "cactus": 240, "rock": 100, "bush": 140,
+BUDGET = {"tree": 220, "pine": 160, "palm": 280, "cactus": 240, "rock": 340, "bush": 140,
           "house": 460, "windmill": 620, "gantry_tower": 240, "gantry_beam": 320}
 
 TINT_A, TINT_B, FIXED = 1.0, 0.5, 0.0
@@ -278,11 +278,12 @@ def cactus(name, seed, arms):
 
 def rock(name, seed, squash):
     p = Part()
-    bm = lumpy(icosphere(2, 1.0), seed, 0.3, 1.1)
+    # Smooth-shaded weathered boulder (a finer icosphere so the silhouette stays round up close).
+    bm = lumpy(icosphere(3, 1.0), seed, 0.3, 1.1)
     bmesh.ops.scale(bm, vec=squash, verts=bm.verts)
     for v in bm.verts:
         v.co.z = max(v.co.z, -0.25)
-    p.add_bm(bm, T((0, 0, 0.3)), (1, 1, 1, TINT_A), False, height_shade(-0.3, 1.0, 0.82, 1.08))
+    p.add_bm(bm, T((0, 0, 0.3)), (1, 1, 1, TINT_A), True, height_shade(-0.3, 1.0, 0.82, 1.08))
     return p.build(name)
 
 
