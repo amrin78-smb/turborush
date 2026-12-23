@@ -39,13 +39,13 @@ namespace TurboRush.EditorTools
         private static readonly Spec[] Specs =
         {
             new Spec("blaze", "Blaze", CarBodyStyle.Wedge, "#ED291F", "#FFFFFF", 0, detailed: true),
-            new Spec("zoom", "Zoom", CarBodyStyle.Bubble, "#1A73F5", "#FFD91A", 1),
-            new Spec("sunny", "Sunny", CarBodyStyle.Muscle, "#FFCC14", "#1F1F26", 2),
-            new Spec("mint", "Mint", CarBodyStyle.Wedge, "#2ECC85", "#FFFFFF", 4),
-            new Spec("grape", "Grape", CarBodyStyle.Bubble, "#8F4CEB", "#FF99E6", 5),
-            new Spec("tango", "Tango", CarBodyStyle.Muscle, "#FF7A14", "#FFFFFF", 7),
-            new Spec("frost", "Frost", CarBodyStyle.Wedge, "#E6F2FF", "#26A6FF", 8),
-            new Spec("bolt", "Bolt", CarBodyStyle.Bubble, "#FF5CA8", "#33E6FF", 9),
+            new Spec("zoom", "Zoom", CarBodyStyle.Bubble, "#1A73F5", "#FFD91A", 1, detailed: true),
+            new Spec("sunny", "Sunny", CarBodyStyle.Muscle, "#FFCC14", "#1F1F26", 2, detailed: true),
+            new Spec("mint", "Mint", CarBodyStyle.Wedge, "#2ECC85", "#FFFFFF", 4, detailed: true),
+            new Spec("grape", "Grape", CarBodyStyle.Bubble, "#8F4CEB", "#FF99E6", 5, detailed: true),
+            new Spec("tango", "Tango", CarBodyStyle.Muscle, "#FF7A14", "#FFFFFF", 7, detailed: true),
+            new Spec("frost", "Frost", CarBodyStyle.Wedge, "#E6F2FF", "#26A6FF", 8, detailed: true),
+            new Spec("bolt", "Bolt", CarBodyStyle.Bubble, "#FF5CA8", "#33E6FF", 9, detailed: true),
         };
 
         /// <summary>Fixed colours of the shared material slots (sRGB hex from the art brief).</summary>

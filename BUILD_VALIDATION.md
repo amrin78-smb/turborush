@@ -51,6 +51,17 @@ Screenshots: `Docs/screenshots/` (contact sheet: `layout_contact_sheet.png`).
 **Pending physical-device validation.** No device was attached to the build machine.
 Second-launch regression, FPS, thermals, selected graphics API: follow `Docs/REDMI_A3_TEST_CHECKLIST.md` and record the results here.
 
+## 0.6.0 (versionCode 9), premium-toy car line-up: release APK, 2026-12-23
+`Tools/verify_apk.sh` **PASS** (`Docs/validation/RC_0.6.0_release_apk.txt`): `arm64-v8a` + `armeabi-v7a`, PowerVR filter packaged,
+landscape, no INTERNET. Size 59,040,581 bytes · SHA-256 `1c6aa79e444a7e9bf25b47724d2aba1e400c9859fb680f0b8b7e7df3cef83d2e`.
+
+| Check | Result |
+|---|---|
+| Car FBX spec (`check_car_fbx.py`, detailed budget for all 8) | all PASS; totals 5,892–7,164 tris, LOD1 703–832 |
+| EditMode / PlayMode tests | 68/68 and 3/3 passed |
+| Linux autopilot, Hilltop Hops / Low 1920×1080 | PASS, 0 errors (`Docs/screenshots/m12_all_cars_grid.png`); line-up render `m12_cars_in_engine.png` |
+| Redmi A3: look and FPS with 6 detailed cars on the grid | **Pending physical-device validation** |
+
 ## 0.5.0 (versionCode 8), music + scenery graphics: release APK, 2026-12-23
 `Tools/verify_apk.sh` **PASS** (`Docs/validation/RC_0.5.0_release_apk.txt`): `arm64-v8a` + `armeabi-v7a`, PowerVR filter packaged,
 landscape, no INTERNET. Size 58,695,801 bytes · SHA-256 `ea4ebd90943f0d41666ad06e7339f5f342e1a65037d5f34260add3635f0e9d3b`.
@@ -61,7 +72,7 @@ landscape, no INTERNET. Size 58,695,801 bytes · SHA-256 `ea4ebd90943f0d41666ad0
 | Linux autopilot 1920×1080 | Hilltop/High, Skyway/Low, Desert/High, Coastal/Low: PASS, 0 errors (`Docs/screenshots/m12_*.png`) |
 | High-only shadows | Confirmed in an editor render of Coastal (gantry shadow on the road) and the Linux garage (car shadow on the turntable) |
 | Low-preset geometry per track | 46k–85k triangles (was 39k–66k), +1 draw call (`SceneryBudgetTests`) |
-| Redmi A3: look, FPS, music levels | **Pending physical-device validation** |
+| Redmi A3: look, FPS, music levels | Owner report (informal, 2026-12-23): "Have tested all ok". No FPS numbers recorded |
 
 ## 0.4.1 (versionCode 7), premium-toy Blaze: release APK, 2026-12-22
 `Tools/verify_apk.sh` **PASS** (`Docs/validation/RC_0.4.1_release_apk.txt`): `arm64-v8a` + `armeabi-v7a`, PowerVR filter packaged,

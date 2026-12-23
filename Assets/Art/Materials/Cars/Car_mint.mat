@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Car_mint
-  m_Shader: {fileID: 4800000, guid: 8b13ffef088672a328bd5af920ca47a9, type: 3}
+  m_Shader: {fileID: 4800000, guid: 5a9174312a8f884bdafe25b77c61c570, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -30,7 +30,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Emission: 1.2
-    - _Gloss: 0.55
+    - _Gloss: 1
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Paint: {r: 0.18039216, g: 0.8, b: 0.52156866, a: 1}

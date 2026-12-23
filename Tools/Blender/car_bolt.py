@@ -1,86 +1,100 @@
-"""Bolt (car 8): a wide, low closed-wheel hyper-racer with pontoon arches, a swan-neck wing and cyan glow lines.
+"""Bolt (car 8, the final unlock), "premium toy" version: a wide, low hyper-racer. A narrow-waisted smooth body with
+pronounced pontoon front fenders, a compact teardrop cabin, a two-element rear wing on a swan-neck pylon with cyan end
+plates, a full-width tail-light bar, a big diffuser, cyan glow lines (nose, skirts, diffuser), cyan lightning-bolt door
+decals and cyan Y-spoke hubs. Built with toykit.
+
 Run: blender -b --factory-startup --python-exit-code 1 -P Tools/Blender/car_bolt.py -- --out Art/Cars/bolt
 """
-import os, sys
+import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import importlib, carkit
-importlib.reload(carkit)
+import importlib, carkit, toykit
+importlib.reload(carkit); importlib.reload(toykit)
 from carkit import *
+from toykit import C, ribbon, mirrors, tube
+import bmesh
+from mathutils import Vector
 
 CAR = "bolt"
-COLORS = {"Paint": "#FF5CA8", "Accent": "#33E6FF"}
-R, TRACK, FY, RY = 0.38, 1.60, -1.35, 1.35
+COLORS = {"Paint": "#FF5CA8", "Accent": "#33E6FF", "Glow": "#33E6FF"}
+toykit.setup(
+    R=0.38, FY=-1.35, RY=1.35, YF=-2.17, YB=2.15, ARCH=0.06,
+    TOP=[(-2.17, 0.46), (-1.7, 0.58), (-1.0, 0.66), (0.0, 0.70), (1.0, 0.74), (1.7, 0.76), (2.15, 0.72)],
+    ZC=[(-2.17, 0.38), (0.0, 0.44), (2.15, 0.50)], BOT=0.17,
+    W=0.80, FLARE=0.15, FLARE_SIG=0.46, PLAN_F=4.0, PLAN_R=8.0, SIDE_F=3.8, SIDE_R=7.0, TUMBLE=0.12,
+    CY0=-0.78, CYP=0.02, CY1=1.25, CZ0=0.64, CH=0.48, CW=0.52, CAN_F=1.9, CAN_R=1.6, CAN_WE=0.45, CAN_SHAPE=2.5,
+)
+
+
+def fender(cx, cy, cz, rx, ry, rz, mat, u=16, v=10):
+    """Open half-ellipsoid shell over a wheel (the underside is left open)."""
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v, radius=1.0)
+    bmesh.ops.delete(bm, geom=[vt for vt in bm.verts if vt.co.z < -0.05], context='VERTS')
+    for vt in bm.verts:
+        vt.co = Vector((vt.co.x * rx + cx, vt.co.y * ry + cy, vt.co.z * rz + cz))
+    return carkit._finish_part(bm, mat)
+
 
 root = new_scene(CAR)
-
-# Narrow central fuselage, inboard of the wheels: (y, W, zb, zbelt, zdeck, wdeck)
-FUS = [(-2.12, 0.30, 0.20, 0.26, 0.32, 0.22), (-1.95, 0.45, 0.18, 0.38, 0.47, 0.36),
-       (-1.40, 0.55, 0.18, 0.52, 0.63, 0.46), (-0.70, 0.58, 0.18, 0.62, 0.74, 0.50),
-       (0.70, 0.60, 0.18, 0.64, 0.76, 0.52), (1.95, 0.60, 0.18, 0.62, 0.76, 0.50),
-       (2.14, 0.56, 0.22, 0.60, 0.72, 0.44)]
-fus_rings = [body_ring(y, W, zb, zbelt, zd, wd, sh=0.05) for y, W, zb, zbelt, zd, wd in FUS]
-
-# Compact teardrop canopy with an engine fairing behind it.
-CAN = [(-0.80, [(0.36, 0.72), (0.34, 0.73), (0.28, 0.74), (0.14, 0.745)]),
-       (-0.35, [(0.46, 0.72), (0.44, 0.86), (0.36, 0.98), (0.18, 1.04)]),
-       (0.15, [(0.48, 0.74), (0.46, 0.90), (0.38, 1.04), (0.18, 1.10)]),
-       (0.55, [(0.44, 0.75), (0.40, 0.86), (0.32, 0.96), (0.16, 1.00)]),
-       (1.30, [(0.30, 0.76), (0.27, 0.80), (0.22, 0.83), (0.10, 0.85)])]
-can_rings = [mirrored_ring(y, pts) for y, pts in CAN]
-can_mats = lambda i, k: "Paint" if i >= 3 or k == 0 else "Glass"
-
-# Side pod (between the wheels) side profile (y, z), extruded outward.
-POD = [(-0.82, 0.20), (0.86, 0.20), (0.86, 0.60), (-0.50, 0.66), (-0.82, 0.52)]
-BOLT = [(-0.30, 0.58), (0.10, 0.58), (-0.02, 0.45), (0.22, 0.45), (-0.20, 0.25), (-0.06, 0.40), (-0.28, 0.40)]
-
+shell = toykit.build_shell(32, 11, toykit.SHELL_T)
+canopy = toykit.canopy(24)
+glass = toykit.windows((-0.70, -0.18), (0.80, 1.10), [(-0.30, 0.55)], wb=30, rb=36)
+FX, FZ, RX, RYF, RZ = 0.78, 0.48, 0.22, 0.62, 0.36
+pods = [fender(FX, C.FY, FZ, RX, RYF, RZ, "Paint")]
+tg = toykit.Target([shell, canopy] + glass + pods)
 body = MeshBuilder()
-body.add(loft(fus_rings, body_mats, "Paint", "Paint"))
-body.add(loft(can_rings, can_mats, "Paint", "Paint"))
-for y in (FY, RY):  # pontoon fenders over every wheel, with cyan edges
-    body.add(arch((y, R), 0.55, 0.96, R + 0.05, R + 0.20, "Paint", 2, 178, 9), mirror=True)
-    body.add(arch((y, R), 0.96, 0.99, R + 0.04, R + 0.21, "Accent", 2, 178, 9), mirror=True)
-body.add(prism(POD, 0.55, 0.95, "Paint", bevel=0.04), mirror=True)
-body.add(box((0.95, 0.10, 0.62), (0.04, 1.30, 0.04), "Accent", rot=(2.5, 0, 0)), mirror=True)   # pod top edge
-body.add(box((0.955, 0.02, 0.215), (0.03, 1.62, 0.035), "Glow"), mirror=True)                 # skirt glow line
-body.add(prism(BOLT, 0.945, 0.965, "Accent"), mirror=True)                                     # lightning decal
-# Front: low splitter with a full-width cyan glow strip, small angled headlights on the pontoons.
-body.add(box((0, -2.04, 0.20), (1.90, 0.26, 0.05), "Trim", bevel=0.01))
-body.add(box((0, -2.175, 0.205), (1.86, 0.03, 0.045), "Glow"))
-body.add(box((0.76, -1.775, 0.805), (0.24, 0.13, 0.035), "HeadLight", rot=(45, 0, 0)), mirror=True)
-# Rear deck closing the rear pontoons, light bar, diffuser ringed with glow.
-body.add(box((0, 1.98, 0.42), (1.84, 0.36, 0.44), "Paint", bevel=0.05))
-body.add(box((0, 2.165, 0.55), (1.60, 0.03, 0.07), "TailLight"))
-body.add(box((0, 2.12, 0.27), (1.40, 0.14, 0.16), "Trim", bevel=0.02))
-body.add(box((0, 2.195, 0.36), (1.40, 0.02, 0.025), "Glow"))
-body.add(box((0.71, 2.195, 0.27), (0.025, 0.02, 0.18), "Glow"), mirror=True)
-for x in (0.0, 0.35):
-    body.add(box((x, 2.17, 0.26), (0.025, 0.06, 0.14), "Trim"), mirror=(x != 0))
-# Two-element rear wing on one swan-neck pylon, cyan end plates.
-body.add(box((0, 2.04, 1.04), (1.80, 0.26, 0.04), "Paint", bevel=0.01, rot=(-6, 0, 0)))
-body.add(box((0, 2.10, 1.13), (1.80, 0.15, 0.03), "Paint", bevel=0.008, rot=(-18, 0, 0)))
-body.add(box((0.915, 2.04, 1.07), (0.03, 0.30, 0.24), "Accent", bevel=0.008), mirror=True)
-for a, b in [((0, 1.55, 0.74), (0, 1.82, 1.16)), ((0, 1.82, 1.16), (0, 2.00, 1.17)), ((0, 2.00, 1.17), (0, 2.02, 1.07))]:
-    body.add(cylinder(a, b, 0.035, "Trim", 6))
-body_ob = body.build("Body", COLORS, root)
+body.add(shell, canopy, *glass)
+body.add(pods[0], mirror=True)
+# Cyan edges on the pontoons and side pods.
+sx = 0.62
+edge = [Vector((FX + RX * sx * 1.03, C.FY + RYF * 1.03 * math.sqrt(1 - sx * sx) * math.cos(math.radians(a)),
+                FZ + RZ * 1.03 * math.sqrt(1 - sx * sx) * math.sin(math.radians(a)))) for a in range(8, 173, 12)]
+body.add(tube(edge, 0.02, "Accent", sides=6), mirror=True)
+ys = [C.FY + 0.66 + i * 0.08 for i in range(int((C.RY - C.FY - 1.10) / 0.08) + 1)]
+body.add(ribbon(tg, [(2.0, y, 0.33) for y in ys], (-1, 0, 0), (0, 0, 1), (-0.022, 0.022), "Accent", min_dot=0.2), mirror=True)
+# Glow: skirt lines, full-width nose strip.
+body.add(ribbon(tg, [(2.0, y, 0.24) for y in ys], (-1, 0, 0), (0, 0, 1), (-0.014, 0.014), "Glow", min_dot=0.1, avoid=()), mirror=True)
+nose = [(x, -3.0, 0.40) for x in [-0.62 + 0.0775 * i for i in range(17)]]
+body.add(ribbon(tg, nose, (0, 1, 0), (0, 0, 1), (-0.02, 0.02), "Glow", avoid=(), min_dot=0.05, off=0.012))
+# Two small angled headlights on the nose top.
+def line(p0, p1, n): return [(p0[0] + (p1[0] - p0[0]) * k / n, p0[1] + (p1[1] - p0[1]) * k / n, 3.0) for k in range(n + 1)]
+d = (0.22, 0.22); ln = math.hypot(*d); across = (-d[1] / ln, d[0] / ln, 0)
+body.add(ribbon(tg, line((0.20, -1.98), (0.42, -1.76), 4), (0, 0, -1), across, (-0.03, 0.03), "HeadLight", min_dot=0.2, off=0.012), mirror=True)
+# Lightning-bolt decals on the doors (two slanted bars).
+for (y0, z0, y1, z1) in ((-0.30, 0.62, 0.02, 0.48), (-0.12, 0.50, 0.24, 0.34)):
+    rows = [(2.0, y0 + (y1 - y0) * k / 4, z0 + (z1 - z0) * k / 4) for k in range(5)]
+    body.add(ribbon(tg, rows, (-1, 0, 0), (0, 1, 0), (-0.05, 0.05), "Accent", min_dot=0.2), mirror=True)
+# Rear: full-width tail-light bar, big diffuser with a glow outline, swan-neck pylon and a two-element wing.
+tail = [(x, 3.0, 0.60) for x in [-0.82 + 0.082 * i for i in range(21)]]
+body.add(ribbon(tg, tail, (0, -1, 0), (0, 0, 1), (-0.035, 0.035), "TailLight", avoid=(), min_dot=0.05, off=0.012))
+body.add(box((0, 2.0, 0.28), (1.40, 0.36, 0.18), "Trim", bevel=0.04))
+body.add(box((0, 2.19, 0.375), (1.30, 0.015, 0.018), "Glow"))
+for x in (-0.40, 0.0, 0.40):
+    body.add(box((x, 2.04, 0.27), (0.03, 0.34, 0.16), "Trim"))
+zt = tg.hit((0, 1.55, 3.0), (0, 0, -1))[0].z
+body.add(tube([(0, 1.50, zt - 0.02), (0, 1.56, zt + 0.16), (0, 1.68, zt + 0.28), (0, 1.84, zt + 0.30)], 0.04, "Trim", sides=8))
+W1 = [(1.70, zt + 0.28), (1.76, zt + 0.32), (1.92, zt + 0.34), (2.08, zt + 0.31), (1.94, zt + 0.28)]
+W2 = [(1.98, zt + 0.38), (2.04, zt + 0.41), (2.14, zt + 0.42), (2.20, zt + 0.40), (2.08, zt + 0.37)]
+for foil in (W1, W2):
+    body.add(prism([(y, z) for y, z in reversed(foil)], -0.88, 0.88, "Paint", bevel=0.006))
+body.add(prism([(1.66, zt + 0.22), (2.22, zt + 0.28), (2.24, zt + 0.46), (1.86, zt + 0.40)], 0.88, 0.91, "Accent", bevel=0.006), mirror=True)
+mirrors(body, -0.50, 0.80)
+body_ob = body.build("Body", COLORS, root, smooth_angle=C.SMOOTH)
 
-wheels = add_wheels(root, COLORS, FY, RY, TRACK, R,
-                    lambda: spoke_wheel(R, 0.30, "Accent", "Trim", lambda s: s % 4 == 0, rim_ratio=0.76))
+wheels = add_wheels(root, COLORS, C.FY, C.RY, C.TRACK, C.R,
+                    lambda: toykit.toy_wheel(spokes=3, spoke_mat="Accent", dish_mat="Trim", lip_mat="Rim", spoke_w=1.7))
+toykit.smooth_wheels(wheels)
 
 lod = MeshBuilder()
-lod.add(loft(fus_rings, body_mats, "Paint", "Paint"))
-lod.add(loft([can_rings[i] for i in (0, 2, 4)], lambda i, k: "Paint" if i == 1 or k == 0 else "Glass", "Paint", "Paint"))
-lod_wheels(lod, FY, RY, TRACK, R, "Accent")
-for y in (FY, RY):
-    lod.add(arch((y, R), 0.55, 0.99, R + 0.05, R + 0.20, "Paint", 2, 178, 4), mirror=True)
-lod.add(box((0.75, 0.02, 0.43), (0.40, 1.68, 0.46), "Paint"), mirror=True)
-lod.add(box((0.955, 0.02, 0.215), (0.03, 1.62, 0.035), "Glow"), mirror=True)
-lod.add(box((0, -2.04, 0.20), (1.90, 0.26, 0.05), "Glow"))
-lod.add(box((0, 1.98, 0.42), (1.84, 0.36, 0.44), "Paint"))
-lod.add(box((0, 2.165, 0.55), (1.60, 0.03, 0.07), "TailLight"))
-lod.add(box((0, 2.04, 1.06), (1.86, 0.26, 0.06), "Accent"))
-lod.add(box((0, 1.85, 0.92), (0.06, 0.30, 0.30), "Trim"))
-lod.add(box((0.76, -1.775, 0.805), (0.24, 0.13, 0.035), "HeadLight", rot=(45, 0, 0)), mirror=True)
-lod.add(box((0, 2.12, 0.27), (1.40, 0.14, 0.16), "Trim"))
-lod_ob = lod.build("Body_LOD1", COLORS, root)
+parts, ltg = toykit.lod_body()
+lod.add(*parts)
+lod.add(fender(FX, C.FY, FZ, RX, RYF, RZ, "Paint", 8, 5), mirror=True)
+lod_wheels(lod, C.FY, C.RY, C.TRACK, C.R, "Accent", C.TW)
+lod.add(box((0, 1.95, zt + 0.33), (1.76, 0.36, 0.04), "Paint"))
+lod.add(box((0.89, 1.95, zt + 0.34), (0.03, 0.5, 0.22), "Accent"), mirror=True)
+lod.add(box((0, 1.70, zt + 0.15), (0.06, 0.08, 0.3), "Trim"))
+lod.add(box((0, 2.12, 0.60), (1.5, 0.06, 0.07), "TailLight"))
+lod.add(box((0, -2.08, 0.40), (1.2, 0.06, 0.04), "Glow"))
+lod_ob = lod.build("Body_LOD1", COLORS, root, smooth_angle=C.SMOOTH)
 
-finish(CAR, root, body_ob, wheels, lod_ob, out_dir_from_argv(CAR), spec_limits(4.40, 2.00, 1.20))
+finish(CAR, root, body_ob, wheels, lod_ob, out_dir_from_argv(CAR), spec_limits(4.40, 2.00, 1.20), budget="detailed")

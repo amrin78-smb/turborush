@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.0 (versionCode 9) — 2026-12-23: all cars rebuilt as premium toys
+- **Zoom, Sunny, Mint, Grape, Tango, Frost and Bolt** now get the Blaze treatment: smooth rounded bodies, shiny clear-coat paint
+  with sky reflections, chrome, door mirrors, proper lamps and spoked wheels. Each keeps its own look from its brief:
+
+  | Car | Look |
+  |---|---|
+  | Zoom | Egg-shaped bubble hatch with a yellow roof light bar, spoiler and waist stripe. |
+  | Sunny | Muscle coupe with a bonnet scoop, black roof and stripes, two pairs of headlights, a three-part tail bar and a ducktail. |
+  | Mint | Smooth electric car with a glass roof framed by white rails, two-tone doors, thin light strips and aero disc wheels. |
+  | Grape | Open buggy with a pink roll cage, pink arch trims, seats, spot lamps, nerf bars and a spare wheel. |
+  | Tango | Rally hatch with four spot lamps, a roof scoop and white spoiler, door roundels, mud flaps and white 6-spoke wheels. |
+  | Frost | Low arrow concept car with a glass jet canopy, blue fins and wing, headlight blades, a diffuser with strakes and turbine hubs. |
+  | Bolt | Hyper-racer with pontoon fenders, a swan-neck twin wing, cyan glow lines, lightning-bolt decals and Y-spoke hubs. |
+
+- New shared kit `Tools/Blender/toykit.py` (Blaze now uses it too, unchanged at 7,164 triangles) and a 4-view check renderer
+  `Tools/Blender/car_views.py`. All 8 pass `check_car_fbx.py` with the detailed budget: 5,892–7,164 triangles, LOD1 703–832.
+- The distant LOD1 models keep the same low budget (under 900 triangles).
+
 ## 0.5.0 (versionCode 8) — 2026-12-23: music, Blender scenery and better graphics
 - **Music (CC0, free to use, no credit needed)**: Komiku's "Poupi's Theme" in the menus and a different race track for each
   track: Skyway "Run against the universe", Desert "The Challenge", Coastal "Surfing", Hilltop "Cat Race Challenge".

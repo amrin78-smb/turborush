@@ -8,7 +8,7 @@ ALLOWED = {"Paint", "Accent", "Trim", "Glass", "Tyre", "Rim", "HeadLight", "Tail
 REQUIRED = {"Paint", "Accent", "Trim", "Glass", "Tyre", "HeadLight", "TailLight"}
 fail_any = False
 # Smooth "premium toy" cars (Tools/Blender/carkit.py BUDGETS["detailed"]): a bigger close-up budget, same LOD1.
-DETAILED = {"blaze"}
+DETAILED = {"blaze", "zoom", "sunny", "mint", "grape", "tango", "frost", "bolt"}  # all premium-toy (toykit)
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROMPTS = os.path.join(HERE, "..", "..", "Docs", "ArtBriefs", "KimiCarPrompts")
 

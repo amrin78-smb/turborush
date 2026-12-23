@@ -19,7 +19,7 @@ MonoBehaviour:
   accent: {r: 1, g: 0.6, b: 0.9019608, a: 1}
   unlockStars: 5
   prefab: {fileID: 1178701354204437878, guid: c98b3fd3ea563a9a8a33d9cf5e6832d9, type: 3}
-  detailedModel: 0
+  detailedModel: 1
   portrait: {fileID: 0}
   tuning:
     maxSpeedKmh: 150
