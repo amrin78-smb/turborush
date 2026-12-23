@@ -12,6 +12,10 @@ namespace TurboRush.Track
         private static readonly int Bottom = Shader.PropertyToID("_Bottom");
         private static readonly int SunDir = Shader.PropertyToID("_SunDir");
         private static readonly int SunColor = Shader.PropertyToID("_SunColor");
+        // Read by TurboRush/CarPaint for its reflections.
+        private static readonly int EnvTop = Shader.PropertyToID("_TR_EnvTop");
+        private static readonly int EnvHorizon = Shader.PropertyToID("_TR_EnvHorizon");
+        private static readonly int EnvGround = Shader.PropertyToID("_TR_EnvGround");
 
         private static Material s_Sky;
 
@@ -30,6 +34,9 @@ namespace TurboRush.Track
                 s_Sky.SetColor(SunColor, p.sun);
                 RenderSettings.skybox = s_Sky;
             }
+            Shader.SetGlobalColor(EnvTop, p.skyTop); // converted to linear by Unity, like material colours
+            Shader.SetGlobalColor(EnvHorizon, p.skyHorizon);
+            Shader.SetGlobalColor(EnvGround, p.ground);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = p.fog;

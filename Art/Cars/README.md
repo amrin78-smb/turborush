@@ -1,8 +1,8 @@
-# Car models (source art, not yet imported into Unity: that is M7)
+# Car models (source art, imported into Unity by `CarBuilder`)
 
 | # | Car | Made by | Body / wheel / LOD1 tris | Size L×W×H (m) |
 |---|-----|---------|--------------------------|----------------|
-| 1 | Blaze | Kimi | 1024 / 200 / 600 | 4.26 × 1.98 × 1.23 |
+| 1 | Blaze | Claude (`Tools/Blender/car_blaze.py`, premium toy; Kimi v1 kept) | 5,516 / 412 / 792 (7,164 total, detailed budget) | 4.21 × 1.91 × 1.21 |
 | 2 | Zoom | Kimi | 832 / 200 / 528 | 4.00 × 1.98 × 1.49 |
 | 3 | Sunny | Kimi | 1048 / 200 / 648 | 4.40 × 2.01 × 1.25 |
 | 4 | Mint | Kimi | 868 / 156 / 556 | 4.15 × 1.96 × 1.37 |

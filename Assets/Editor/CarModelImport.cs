@@ -28,8 +28,7 @@ namespace TurboRush.EditorTools
             mi.meshCompression = ModelImporterMeshCompression.Off;
             mi.isReadable = true;
             mi.weldVertices = false;
-            mi.importNormals = ModelImporterNormals.Calculate;
-            mi.normalSmoothingAngle = 0f;
+            mi.importNormals = ModelImporterNormals.Import; // smooth models carry their own normals; flat ones ignore them
             mi.addCollider = false;
         }
     }

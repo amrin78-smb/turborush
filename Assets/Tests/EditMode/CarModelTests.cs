@@ -86,8 +86,8 @@ namespace TurboRush.Tests
             {
                 int full = MeshOf(c.prefab, "Body").triangles.Length / 3;
                 foreach (Transform w in c.prefab.GetComponent<RacerView>().Wheels) full += w.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3;
-                Assert.LessOrEqual(full, 3700, c.id + " triangles");
-                Assert.LessOrEqual(MeshOf(c.prefab, "Body_LOD1").triangles.Length / 3, 900, c.id + " LOD1 triangles");
+                Assert.LessOrEqual(full, CarBudget.Full(c.detailedModel), c.id + " triangles");
+                Assert.LessOrEqual(MeshOf(c.prefab, "Body_LOD1").triangles.Length / 3, CarBudget.Lod1, c.id + " LOD1 triangles");
                 LODGroup g = c.prefab.GetComponent<LODGroup>();
                 Assert.NotNull(g);
                 LOD[] lods = g.GetLODs();

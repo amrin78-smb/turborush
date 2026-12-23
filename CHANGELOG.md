@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.1 (versionCode 7) — 2026-12-23: premium-toy Blaze and car shadows
+- **Blaze rebuilt** as a smooth "premium toy" car (`Tools/Blender/car_blaze.py`, replaces the Kimi model, kept as `Art/Cars/blaze/car_blaze_kimi_v1.py`):
+  rounded body with wheel arches, bubble cabin, round headlight "eyes", a chrome-trimmed smiling grille, mirrors, stripes, white skirts,
+  round tail lights, wing, twin exhausts, and 5-spoke chrome wheels with rounded tyres. 7,164 triangles (LOD1 792, unchanged).
+- **Shiny paint** (`TurboRush/CarPaint` shader, for cars marked `detailedModel`): smooth normals, clear coat with a Fresnel reflection of each
+  track's sky, a sharp sun highlight, chrome finish for rims and exhausts.
+- **Car-shaped soft shadows for all 8 cars**: a rounded body shadow plus a darker patch under each tyre (replaces the single blob).
+- The launcher icon and splash are re-rendered from the new Blaze.
+- Budgets: "standard" cars keep 3,700 triangles; "detailed" cars may use 7,400 (`CarBudget`, `carkit.BUDGETS`).
+- Owner tested on the Redmi A3 (2026-12-23): "looks good".
+
 ## 0.4.0 (versionCode 6) — 2026-11-10, M11: power-ups and difficulty
 - **Power-ups** (drive through them, no button, so the one-finger controls stay):
   - **Turbo** (yellow lightning bolt): 2.6 s at up to 130 % of top speed, with exhaust flames and a small camera widening.

@@ -51,6 +51,17 @@ Screenshots: `Docs/screenshots/` (contact sheet: `layout_contact_sheet.png`).
 **Pending physical-device validation.** No device was attached to the build machine.
 Second-launch regression, FPS, thermals, selected graphics API: follow `Docs/REDMI_A3_TEST_CHECKLIST.md` and record the results here.
 
+## 0.4.1 (versionCode 7), premium-toy Blaze: release APK, 2026-12-22
+`Tools/verify_apk.sh` **PASS** (`Docs/validation/RC_0.4.1_release_apk.txt`): `arm64-v8a` + `armeabi-v7a`, PowerVR filter packaged,
+landscape, no INTERNET. Size 54,571,411 bytes · SHA-256 `d06eccc8c4263b3f807c9cb39e3374c6f578b69dec6560782620fc721d61d792`.
+
+| Check | Result |
+|---|---|
+| Car FBX spec (`check_car_fbx.py`) | all 8 PASS; Blaze 7,164 tris (detailed budget 7,400), LOD1 792 |
+| EditMode / PlayMode tests | 62/62 and 3/3 passed |
+| Linux autopilot | Skyway and Coastal 1920×1080: PASS, 0 errors (`Docs/screenshots/m12_blaze_garage.png`, `m12_blaze_grid.png`) |
+| Redmi A3 | Owner report (informal, 2026-12-23): tested, "looks good". No FPS numbers recorded: **Pending physical-device validation** for FPS |
+
 ## 0.4.0 (versionCode 6), M11 power-ups and difficulty: release APK, 2026-11-10
 `Tools/verify_apk.sh` **PASS** (`Docs/validation/RC_0.4.0_release_apk.txt`): `arm64-v8a` + `armeabi-v7a`, PowerVR filter packaged,
 landscape, VIBRATE only (no INTERNET). Size 54,392,839 bytes · SHA-256 `b3b13af6285de1a43ede3222f9aa5d3cec450ba92c345b1f65981d40055ff93f`.

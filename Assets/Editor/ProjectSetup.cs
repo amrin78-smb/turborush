@@ -130,7 +130,8 @@ namespace TurboRush.EditorTools
                         int tris = 0;
                         foreach (MeshFilter mf in c.prefab.GetComponentsInChildren<MeshFilter>())
                             if (mf.name != "Body_LOD1" && mf.name != "Shadow") tris += mf.sharedMesh.triangles.Length / 3;
-                        if (tris > 3700) errors.Add($"Car {c.id} has {tris} triangles (> 3700)");
+                        int budget = CarBudget.Full(c.detailedModel);
+                        if (tris > budget) errors.Add($"Car {c.id} has {tris} triangles (> {budget})");
                         Debug.Log($"[TR] Car {c.id}: {tris} tris, wheel radius {v.WheelRadius:0.00} m");
                     }
                 }

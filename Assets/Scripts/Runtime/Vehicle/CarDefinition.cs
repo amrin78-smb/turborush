@@ -36,6 +36,8 @@ namespace TurboRush.Vehicle
         [Tooltip("Stars needed to unlock in the Garage (0 = owned from the start).")]
         public int unlockStars;
         public GameObject prefab;
+        [Tooltip("Smooth \"premium toy\" model with the CarPaint shader and the larger close-up triangle budget.")]
+        public bool detailedModel;
         public Sprite portrait;
         public CarTuning tuning = CarTuning.Default;
     }

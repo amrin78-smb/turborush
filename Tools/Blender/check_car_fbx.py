@@ -7,6 +7,8 @@ from mathutils import Vector
 ALLOWED = {"Paint", "Accent", "Trim", "Glass", "Tyre", "Rim", "HeadLight", "TailLight", "Glow"}
 REQUIRED = {"Paint", "Accent", "Trim", "Glass", "Tyre", "HeadLight", "TailLight"}
 fail_any = False
+# Smooth "premium toy" cars (Tools/Blender/carkit.py BUDGETS["detailed"]): a bigger close-up budget, same LOD1.
+DETAILED = {"blaze"}
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROMPTS = os.path.join(HERE, "..", "..", "Docs", "ArtBriefs", "KimiCarPrompts")
 
@@ -39,10 +41,11 @@ for path in sys.argv[sys.argv.index("--") + 1:]:
     tb = tris(obs["Body"]); tl = tris(obs["Body_LOD1"]); tw = {n: tris(obs[n]) for n in names[2:6]}
     total = tb + sum(tw.values())
     info.append(f"tris Body {tb}, wheels {list(tw.values())}, LOD1 {tl}, total {total}")
-    if tb > 2800: issues.append(f"Body {tb} tris")
-    if tl > 900: issues.append(f"LOD1 {tl} tris")
-    if max(tw.values()) > 220: issues.append(f"wheel tris {tw}")
-    if total > 3700: issues.append(f"total {total}")
+    B = dict(body=5600, wheel=480, lod=900, total=7400) if car in DETAILED else dict(body=2800, wheel=220, lod=900, total=3700)
+    if tb > B["body"]: issues.append(f"Body {tb} tris")
+    if tl > B["lod"]: issues.append(f"LOD1 {tl} tris")
+    if max(tw.values()) > B["wheel"]: issues.append(f"wheel tris {tw}")
+    if total > B["total"]: issues.append(f"total {total}")
     pts = [p for n in names[1:6] for p in wpts(obs[n])]
     lo = Vector([min(p[i] for p in pts) for i in range(3)]); hi = Vector([max(p[i] for p in pts) for i in range(3)])
     sz = hi - lo

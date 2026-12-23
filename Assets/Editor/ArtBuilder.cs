@@ -18,6 +18,7 @@ namespace TurboRush.EditorTools
         public const string FontOutlinePath = "Assets/Art/UI/Fonts/Fredoka SDF Outline.mat";
 
         public static Shader VertexLit => Find("TurboRush/VertexLit");
+        public static Shader CarPaint => Find("TurboRush/CarPaint");
 
         private static Shader Find(string name)
         {

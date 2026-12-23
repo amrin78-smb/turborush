@@ -5,7 +5,8 @@ using UnityEngine.Rendering;
 namespace TurboRush.Track
 {
     /// <summary>
-    /// Tiny flat-shaded mesh builder (vertex colours, optional UVs and an emission channel in UV2.x).
+    /// Tiny flat-shaded mesh builder (vertex colours, optional UVs, an emission channel in UV2.x and a surface finish
+    /// in UV2.y for the CarPaint shader). Triangles added with explicit normals (<see cref="TriN"/>) keep them.
     /// Used at load time for track/scenery and in the Editor for cars. Not for per-frame use.
     /// </summary>
     public sealed class MeshKit
@@ -15,15 +16,19 @@ namespace TurboRush.Track
         public readonly List<Vector2> UV = new List<Vector2>(4096);
         public readonly List<Vector2> UV2 = new List<Vector2>(4096);
         public readonly List<int> T = new List<int>(8192);
+        public readonly List<Vector3> N = new List<Vector3>();
         public float Emission;
+        /// <summary>Surface finish for TurboRush/CarPaint: 0 matte, 0..1 clear coat, 2 chrome.</summary>
+        public float Finish;
         public bool PaintMask; // when true vertex alpha = 1 (painted with the material's _Paint colour)
 
         public int VertexCount => V.Count;
 
         public void Clear()
         {
-            V.Clear(); C.Clear(); UV.Clear(); UV2.Clear(); T.Clear();
+            V.Clear(); C.Clear(); UV.Clear(); UV2.Clear(); T.Clear(); N.Clear();
             Emission = 0f;
+            Finish = 0f;
             PaintMask = false;
         }
 
@@ -34,7 +39,16 @@ namespace TurboRush.Track
             c.a = PaintMask ? (byte)255 : (byte)0;
             C.Add(c);
             UV.Add(uv);
-            UV2.Add(new Vector2(Emission, 0f));
+            UV2.Add(new Vector2(Emission, Finish));
+        }
+
+        /// <summary>Triangle with its own vertex normals (smooth shading). Use for every triangle of a mesh or none.</summary>
+        public void TriN(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc, Color col)
+        {
+            int i = V.Count;
+            Add(a, col, Vector2.zero); Add(b, col, Vector2.up); Add(c, col, Vector2.one);
+            N.Add(na); N.Add(nb); N.Add(nc);
+            T.Add(i); T.Add(i + 1); T.Add(i + 2);
         }
 
         /// <summary>Quad a-b-c-d, clockwise when seen from the visible side.</summary>
@@ -132,7 +146,9 @@ namespace TurboRush.Track
             m.SetUVs(0, UV);
             m.SetUVs(1, UV2);
             m.SetTriangles(T, 0);
-            m.RecalculateNormals();
+            if (N.Count == 0) m.RecalculateNormals();
+            else if (N.Count == V.Count) m.SetNormals(N);
+            else throw new System.InvalidOperationException(name + ": mixed Tri and TriN in one mesh");
             m.RecalculateBounds();
             m.UploadMeshData(false);
             return m;

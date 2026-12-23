@@ -179,12 +179,21 @@ class MeshBuilder:
             nf = self.bm.faces.new([vmap[v] for v in f.verts])
             nf.material_index = f.material_index
 
-    def build(self, name, colors, parent=None, location=(0, 0, 0)):
+    def build(self, name, colors, parent=None, location=(0, 0, 0), smooth_angle=None):
+        """smooth_angle (degrees): smooth-shade, keeping edges sharper than this and material borders hard.
+        None = flat shading (the original low-poly look)."""
         used = sorted({f.material_index for f in self.bm.faces})
         remap = {old: new for new, old in enumerate(used)}
         for f in self.bm.faces:
             f.material_index = remap[f.material_index]
-            f.smooth = False
+            f.smooth = smooth_angle is not None
+        if smooth_angle is not None:
+            self.bm.normal_update()
+            limit = math.radians(smooth_angle)
+            for e in self.bm.edges:
+                lf = e.link_faces
+                e.smooth = len(lf) == 2 and lf[0].material_index == lf[1].material_index \
+                    and lf[0].normal.angle(lf[1].normal, 0.0) <= limit
         me = bpy.data.meshes.new(name)
         self.bm.to_mesh(me)
         self.bm.free()
@@ -248,8 +257,15 @@ def face_mean(ob, matname):
     return sum(cs, Vector()) / len(cs) if cs else None
 
 
-def finish(car_id, root, body, wheels, lod, out_dir, limits=None):
+# Triangle budgets: the original flat low-poly cars, and the smooth "premium toy" cars (only the close-up
+# LOD0 grows; the LOD1 used for distant cars keeps its budget).
+BUDGETS = {"standard": dict(body=2800, wheel=220, lod=900, total=3700),
+           "detailed": dict(body=5600, wheel=480, lod=900, total=7400)}
+
+
+def finish(car_id, root, body, wheels, lod, out_dir, limits=None, budget="standard"):
     """limits: dict(length=(lo, hi), width=..., height=...) from the car's spec."""
+    B = BUDGETS[budget]
     lim = dict(length=(4.05, 4.15), width=(1.95, 2.05), height=(1.52, 1.68))
     if limits:
         lim.update(limits)
@@ -264,12 +280,12 @@ def finish(car_id, root, body, wheels, lod, out_dir, limits=None):
             errors.append(ob.name + " is not parented to the root")
     tb, tl = tri_count(body), tri_count(lod)
     tw = {k: tri_count(w) for k, w in wheels.items()}
-    if tb > 2800: errors.append(f"Body has {tb} triangles (> 2800)")
-    if tl > 900: errors.append(f"Body_LOD1 has {tl} triangles (> 900)")
+    if tb > B["body"]: errors.append(f"Body has {tb} triangles (> {B['body']})")
+    if tl > B["lod"]: errors.append(f"Body_LOD1 has {tl} triangles (> {B['lod']})")
     for k, t in tw.items():
-        if t > 220: errors.append(f"{k} has {t} triangles (> 220)")
+        if t > B["wheel"]: errors.append(f"{k} has {t} triangles (> {B['wheel']})")
     total = tb + sum(tw.values())
-    if total > 3700: errors.append(f"total {total} triangles (> 3700)")
+    if total > B["total"]: errors.append(f"total {total} triangles (> {B['total']})")
     lo, hi = world_bbox([body] + list(wheels.values()))
     size = hi - lo
     for axis, key in ((1, "length"), (0, "width"), (2, "height")):
@@ -295,7 +311,9 @@ def finish(car_id, root, body, wheels, lod, out_dir, limits=None):
         print(f"  {ob.name:10s} {tri_count(ob):5d} tris  size {tuple(round(s, 3) for s in ob.dimensions)}")
     print(f"  total (Body + wheels) {total} tris; car size L{size.y:.3f} W{size.x:.3f} H{size.z:.3f} m")
     if errors:
-        raise RuntimeError("self-check failed:\n  " + "\n  ".join(errors))
+        if not os.environ.get("CAR_DRAFT"):
+            raise RuntimeError("self-check failed:\n  " + "\n  ".join(errors))
+        print("DRAFT (not for the game), self-check failed:\n  " + "\n  ".join(errors))
 
     os.makedirs(out_dir, exist_ok=True)
     fbx = os.path.join(out_dir, f"Car_{car_id}.fbx")
