@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.5.0 (versionCode 8) — 2026-12-23: music, Blender scenery and better graphics
+- **Music (CC0, free to use, no credit needed)**: Komiku's "Poupi's Theme" in the menus and a different race track for each
+  track: Skyway "Run against the universe", Desert "The Challenge", Coastal "Surfing", Hilltop "Cat Race Challenge".
+  The source, SHA-256 and licence of each track are in `Art/Music/music.json`, and `Tools/Music/fetch_music.sh` rebuilds the files.
+  Levels are set from each track's measured loudness, so the music sits under the engine. Only CC0 music may be added; a test enforces it.
+- **Blender scenery props** (`Tools/Blender/props.py`): 3 round trees, 2 pines, 2 palms, 2 cacti, 3 rocks, bushes, a cottage,
+  a two-storey house, a beach hut on stilts, a windmill and a new start gantry with start lights. The props use the track
+  palette (one model fits every theme) and merge into the existing chunks, so there are no extra draw calls.
+- **Baked ambient occlusion** in the prop colours (Cycles), plus soft contact shadows under trees, houses and windmills (one merged mesh).
+- **Terrain, sky and fog**:
+  - **Terrain:** smooth-shaded rolling ground with varied colour, a soft sandy shoreline and a fine detail texture.
+  - **Road:** new asphalt (512×1024) with aggregate, tone patches, polished wheel tracks, faint sealed cracks and worn paint.
+  - **Sky:** deeper colour overhead, a hazy horizon, and a sun disc with a halo.
+  - **Fog:** brightens and warms towards the sun.
+- **High graphics only** (the Redmi A3 runs Low, unchanged): crisp sun shadows from cars, props, barriers and the gantry,
+  plus bloom on bright lights, neutral tonemapping, slightly richer colour and a soft vignette.
+- Low-preset geometry per track: Coastal 39k → 58k triangles, Hilltop 39k → 58k, Desert 39k → 46k, Skyway 66k → 85k
+  (`SceneryBudgetTests`, cap 120k). Draw calls +1 (the contact-shadow mesh).
+- Tests: 68 EditMode (6 new: music licence, props ×4, scenery budget) + 3 PlayMode.
+
 ## 0.4.1 (versionCode 7) — 2026-12-23: premium-toy Blaze and car shadows
 - **Blaze rebuilt** as a smooth "premium toy" car (`Tools/Blender/car_blaze.py`, replaces the Kimi model, kept as `Art/Cars/blaze/car_blaze_kimi_v1.py`):
   rounded body with wheel arches, bubble cabin, round headlight "eyes", a chrome-trimmed smiling grille, mirrors, stripes, white skirts,

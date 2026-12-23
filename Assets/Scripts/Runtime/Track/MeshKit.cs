@@ -8,6 +8,8 @@ namespace TurboRush.Track
     /// Tiny flat-shaded mesh builder (vertex colours, optional UVs, an emission channel in UV2.x and a surface finish
     /// in UV2.y for the CarPaint shader). Triangles added with explicit normals (<see cref="TriN"/>) keep them.
     /// Used at load time for track/scenery and in the Editor for cars. Not for per-frame use.
+    /// Normals: a kit without <see cref="TriN"/> or <see cref="Stamp"/> recalculates them in <see cref="ToMesh"/>.
+    /// The first explicit-normal call switches the kit to explicit normals (earlier and later flat parts get face normals).
     /// </summary>
     public sealed class MeshKit
     {
@@ -32,6 +34,34 @@ namespace TurboRush.Track
             PaintMask = false;
         }
 
+        private bool Explicit => N.Count > 0;
+
+        /// <summary>Switch to explicit normals: give every existing vertex the normal of a triangle that uses it.</summary>
+        private void MakeExplicit()
+        {
+            if (Explicit || V.Count == 0) return;
+            var n = new Vector3[V.Count];
+            for (int i = 0; i < T.Count; i += 3)
+            {
+                Vector3 f = Vector3.Cross(V[T[i + 1]] - V[T[i]], V[T[i + 2]] - V[T[i]]);
+                n[T[i]] += f; n[T[i + 1]] += f; n[T[i + 2]] += f;
+            }
+            for (int i = 0; i < n.Length; i++) N.Add(n[i].sqrMagnitude > 1e-12f ? n[i].normalized : Vector3.up);
+        }
+
+        /// <summary>Face normals for vertices added by a flat primitive while the kit uses explicit normals.</summary>
+        private void FlatNormals(int firstVertex, int firstIndex)
+        {
+            if (!Explicit) return;
+            for (int v = N.Count; v < V.Count; v++) N.Add(Vector3.zero);
+            for (int i = firstIndex; i < T.Count; i += 3)
+            {
+                Vector3 f = Vector3.Cross(V[T[i + 1]] - V[T[i]], V[T[i + 2]] - V[T[i]]);
+                N[T[i]] += f; N[T[i + 1]] += f; N[T[i + 2]] += f;
+            }
+            for (int v = firstVertex; v < V.Count; v++) N[v] = N[v].sqrMagnitude > 1e-12f ? N[v].normalized : Vector3.up;
+        }
+
         private void Add(Vector3 p, Color col, Vector2 uv)
         {
             V.Add(p);
@@ -45,6 +75,7 @@ namespace TurboRush.Track
         /// <summary>Triangle with its own vertex normals (smooth shading). Use for every triangle of a mesh or none.</summary>
         public void TriN(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc, Color col)
         {
+            MakeExplicit();
             int i = V.Count;
             Add(a, col, Vector2.zero); Add(b, col, Vector2.up); Add(c, col, Vector2.one);
             N.Add(na); N.Add(nb); N.Add(nc);
@@ -55,24 +86,55 @@ namespace TurboRush.Track
         public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color col)
         {
             int i = V.Count;
+            int t = T.Count;
             Add(a, col, Vector2.zero); Add(b, col, Vector2.up); Add(c, col, Vector2.one); Add(d, col, Vector2.right);
             T.Add(i); T.Add(i + 1); T.Add(i + 2);
             T.Add(i); T.Add(i + 2); T.Add(i + 3);
+            FlatNormals(i, t);
         }
 
         public void QuadUV(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color col, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud)
         {
             int i = V.Count;
+            int t = T.Count;
             Add(a, col, ua); Add(b, col, ub); Add(c, col, uc); Add(d, col, ud);
             T.Add(i); T.Add(i + 1); T.Add(i + 2);
             T.Add(i); T.Add(i + 2); T.Add(i + 3);
+            FlatNormals(i, t);
         }
 
         public void Tri(Vector3 a, Vector3 b, Vector3 c, Color col)
         {
-            int i = V.Count;
+            int i = V.Count, t = T.Count;
             Add(a, col, Vector2.zero); Add(b, col, Vector2.up); Add(c, col, Vector2.one);
             T.Add(i); T.Add(i + 1); T.Add(i + 2);
+            FlatNormals(i, t);
+        }
+
+        /// <summary>
+        /// Copies a prop mesh (see <see cref="PropMesh"/>) with its own normals. Vertex alpha picks the colour:
+        /// about 1 = rgb × tintA, about 0.5 = rgb × tintB, 0 = rgb as modelled. Emission/finish follow the kit's settings.
+        /// </summary>
+        public void Stamp(PropMesh prop, Matrix4x4 m, Color tintA, Color tintB)
+        {
+            if (prop == null || prop.V == null) return;
+            MakeExplicit();
+            int i0 = V.Count;
+            Matrix4x4 nm = m.inverse.transpose;
+            bool flip = m.determinant < 0f;
+            for (int i = 0; i < prop.V.Length; i++)
+            {
+                Color32 c = prop.C[i];
+                Color tint = c.a > 191 ? tintA : c.a > 63 ? tintB : Color.white;
+                Add(m.MultiplyPoint3x4(prop.V[i]), new Color(c.r / 255f * tint.r, c.g / 255f * tint.g, c.b / 255f * tint.b), Vector2.zero);
+                N.Add(nm.MultiplyVector(prop.N[i]).normalized);
+            }
+            for (int i = 0; i < prop.T.Length; i += 3)
+            {
+                T.Add(i0 + prop.T[i]);
+                T.Add(i0 + prop.T[flip ? i + 2 : i + 1]);
+                T.Add(i0 + prop.T[flip ? i + 1 : i + 2]);
+            }
         }
 
         /// <summary>Oriented box. rot rotates the local axes; size is full extents.</summary>
@@ -148,7 +210,7 @@ namespace TurboRush.Track
             m.SetTriangles(T, 0);
             if (N.Count == 0) m.RecalculateNormals();
             else if (N.Count == V.Count) m.SetNormals(N);
-            else throw new System.InvalidOperationException(name + ": mixed Tri and TriN in one mesh");
+            else throw new System.InvalidOperationException(name + ": normals out of step with vertices");
             m.RecalculateBounds();
             m.UploadMeshData(false);
             return m;

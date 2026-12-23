@@ -51,6 +51,18 @@ Screenshots: `Docs/screenshots/` (contact sheet: `layout_contact_sheet.png`).
 **Pending physical-device validation.** No device was attached to the build machine.
 Second-launch regression, FPS, thermals, selected graphics API: follow `Docs/REDMI_A3_TEST_CHECKLIST.md` and record the results here.
 
+## 0.5.0 (versionCode 8), music + scenery graphics: release APK, 2026-12-23
+`Tools/verify_apk.sh` **PASS** (`Docs/validation/RC_0.5.0_release_apk.txt`): `arm64-v8a` + `armeabi-v7a`, PowerVR filter packaged,
+landscape, no INTERNET. Size 58,695,801 bytes · SHA-256 `ea4ebd90943f0d41666ad06e7339f5f342e1a65037d5f34260add3635f0e9d3b`.
+
+| Check | Result |
+|---|---|
+| EditMode / PlayMode tests | 68/68 and 3/3 passed (new: CC0 music, props ×4, Low-preset scenery budget) |
+| Linux autopilot 1920×1080 | Hilltop/High, Skyway/Low, Desert/High, Coastal/Low: PASS, 0 errors (`Docs/screenshots/m12_*.png`) |
+| High-only shadows | Confirmed in an editor render of Coastal (gantry shadow on the road) and the Linux garage (car shadow on the turntable) |
+| Low-preset geometry per track | 46k–85k triangles (was 39k–66k), +1 draw call (`SceneryBudgetTests`) |
+| Redmi A3: look, FPS, music levels | **Pending physical-device validation** |
+
 ## 0.4.1 (versionCode 7), premium-toy Blaze: release APK, 2026-12-22
 `Tools/verify_apk.sh` **PASS** (`Docs/validation/RC_0.4.1_release_apk.txt`): `arm64-v8a` + `armeabi-v7a`, PowerVR filter packaged,
 landscape, no INTERNET. Size 54,571,411 bytes · SHA-256 `d06eccc8c4263b3f807c9cb39e3374c6f578b69dec6560782620fc721d61d792`.

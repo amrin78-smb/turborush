@@ -7,7 +7,8 @@ namespace TurboRush.Track
 {
     /// <summary>
     /// Deterministic scenery from the track's seed and theme: ground (flattened under ground-level road), sea,
-    /// distant mountain ring, clouds, trees/rocks/cacti/houses. Everything is vertex-coloured and merged into a few
+    /// distant mountain ring, clouds, trees/bushes/rocks/cacti/houses/windmills (Blender props from the PropLibrary,
+    /// with baked AO and palette tints; simple primitives if no library is given). Everything is vertex-coloured and merged into a few
     /// chunked meshes (one shared material) to keep draw calls low on the Redmi A3.
     /// </summary>
     public static class SceneryBuilder
@@ -60,8 +61,18 @@ namespace TurboRush.Track
             }
         }
 
-        public static void Build(TrackDefinition def, TrackPath path, RaceMaterials mats, QualityProfile q, Transform parent, out Vector3 center, out float extent)
+        public static void Build(TrackDefinition def, TrackPath path, RaceMaterials mats, QualityProfile q, Transform parent, out Vector3 center, out float extent,
+                                 PropLibrary props = null)
         {
+            if (props != null && !props.IsComplete) props = null;
+            PropMesh[] treeM = props != null ? PropMesh.From(props.trees) : null, pineM = props != null ? PropMesh.From(props.pines) : null;
+            PropMesh[] palmM = props != null ? PropMesh.From(props.palms) : null, cactusM = props != null ? PropMesh.From(props.cacti) : null;
+            PropMesh[] rockM = props != null ? PropMesh.From(props.rocks) : null, bushM = props != null ? PropMesh.From(props.bushes) : null;
+            PropMesh[] houseM = props != null ? PropMesh.From(props.houses) : null, hutM = props != null ? PropMesh.From(props.huts) : null;
+            PropMesh millM = props != null ? PropMesh.From(props.windmill) : null;
+            PropMesh Pick(PropMesh[] a, System.Random r) => a[r.Next(a.Length)];
+            float lastYaw = 0f;
+            Matrix4x4 Place(Vector3 p, System.Random r, Vector3 scale) => Matrix4x4.TRS(p, Quaternion.Euler(0f, lastYaw = (float)r.NextDouble() * 360f, 0f), scale);
             var root = new GameObject("Scenery").transform;
             root.SetParent(parent, false);
             var prox = new Proximity(def, path);
@@ -90,6 +101,24 @@ namespace TurboRush.Track
             }
             float density = q.sceneryDensity;
 
+            // Soft contact shadows under the Blender props: one merged mesh with the blob-shadow shader (one draw call).
+            // MeshKit writes UV2 = (Emission, Finish), which the shader reads as (shape: 0 box / 1 round, strength).
+            var shadows = new MeshKit();
+            void Shadow(Vector3 p, float hx, float hz, float yawDeg, bool round, float strength)
+            {
+                if (props == null) return;
+                Quaternion r = Quaternion.Euler(0f, yawDeg, 0f);
+                Vector3 C(float x, float z)
+                {
+                    Vector3 w = p + r * new Vector3(x, 0f, z);
+                    w.y = GroundHeight(def, w.x, w.z, prox, ctr, ext, out _) + 0.12f;
+                    return w;
+                }
+                shadows.Emission = round ? 1f : 0f;
+                shadows.Finish = strength;
+                shadows.QuadUV(C(-hx, -hz), C(-hx, hz), C(hx, hz), C(hx, -hz), Color.white, Vector2.zero, Vector2.up, Vector2.one, Vector2.right);
+            }
+
             bool TryPlace(float minClear, out Vector3 pos)
             {
                 for (int attempt = 0; attempt < 12; attempt++)
@@ -115,9 +144,40 @@ namespace TurboRush.Track
                 float s = 0.8f + (float)rng.NextDouble() * 0.7f;
                 if (def.theme == TrackTheme.Skyway) s *= 1.4f; // seen from above, a bit larger reads better
                 MeshKit k = KitAt(p);
-                if (def.theme == TrackTheme.Coastal) Palm(k, p, s, rng, c);
+                if (props != null)
+                {
+                    float shade = (float)rng.NextDouble();
+                    if (def.theme == TrackTheme.Coastal)
+                    {
+                        k.Stamp(Pick(palmM, rng), Place(p, rng, Vector3.one * s), Color.Lerp(c.scenery, new Color(0.2f, 0.65f, 0.25f), 0.5f), Color.white);
+                        Shadow(p, 2.4f * s, 2.4f * s, 0f, true, 0.4f);
+                    }
+                    else if (rng.NextDouble() < 0.45)
+                    {
+                        k.Stamp(Pick(pineM, rng), Place(p, rng, Vector3.one * s), Color.Lerp(c.scenery, Color.black, 0.1f + shade * 0.1f), Color.white);
+                        Shadow(p, 2.6f * s, 2.6f * s, 0f, true, 0.5f);
+                    }
+                    else
+                    {
+                        k.Stamp(Pick(treeM, rng), Place(p, rng, new Vector3(s, s * (0.9f + shade * 0.2f), s)), Color.Lerp(c.scenery, new Color(0.55f, 0.78f, 0.25f), shade * 0.5f), Color.white);
+                        Shadow(p, 2.8f * s, 2.8f * s, 0f, true, 0.55f);
+                    }
+                }
+                else if (def.theme == TrackTheme.Coastal) Palm(k, p, s, rng, c);
                 else if (rng.NextDouble() < 0.45) Pine(k, p, s, c, rng);
                 else RoundTree(k, p, s, c, rng);
+            }
+            if (props != null && def.treeCount > 0)
+            {
+                // Bushes fill the gaps between trees (Blender props only; the old primitive set had none).
+                int bushes = Mathf.RoundToInt(def.treeCount * 0.4f * density);
+                for (int i = 0; i < bushes; i++)
+                {
+                    if (!TryPlace(clear + 2f, out Vector3 p)) continue;
+                    float s = 0.8f + (float)rng.NextDouble() * 0.8f;
+                    KitAt(p).Stamp(bushM[0], Place(p + Vector3.down * 0.1f, rng, new Vector3(s, s * 0.85f, s)), Color.Lerp(c.scenery, new Color(0.6f, 0.82f, 0.3f), (float)rng.NextDouble() * 0.4f), Color.white);
+                    Shadow(p, 1.6f * s, 1.6f * s, 0f, true, 0.45f);
+                }
             }
             int rocks = Mathf.RoundToInt(def.rockCount * density);
             for (int i = 0; i < rocks; i++)
@@ -125,28 +185,50 @@ namespace TurboRush.Track
                 if (!TryPlace(clear + 6f, out Vector3 p)) continue;
                 float s = def.theme == TrackTheme.Desert ? 6f + (float)rng.NextDouble() * 18f : 2f + (float)rng.NextDouble() * 5f;
                 Vector3 scale = new Vector3(s, s * (def.theme == TrackTheme.Desert ? 0.9f + (float)rng.NextDouble() * 1.4f : 0.6f), s * 0.9f);
-                KitAt(p).Blob(p + Vector3.up * scale.y * 0.35f, scale, c.sceneryAlt, Color.Lerp(c.sceneryAlt, Color.white, 0.2f), rng.Next(), 0.22f);
+                if (props != null) KitAt(p).Stamp(Pick(rockM, rng), Place(p - Vector3.up * 0.15f * scale.y, rng, scale), Color.Lerp(c.sceneryAlt, Color.white, 0.1f), Color.white);
+                else KitAt(p).Blob(p + Vector3.up * scale.y * 0.35f, scale, c.sceneryAlt, Color.Lerp(c.sceneryAlt, Color.white, 0.2f), rng.Next(), 0.22f);
             }
             int cacti = Mathf.RoundToInt(def.cactusCount * density);
             for (int i = 0; i < cacti; i++)
             {
                 if (!TryPlace(clear + 3f, out Vector3 p)) continue;
-                Cactus(KitAt(p), p, 0.8f + (float)rng.NextDouble() * 0.8f, c);
+                float cs = 0.8f + (float)rng.NextDouble() * 0.8f;
+                if (props != null)
+                {
+                    KitAt(p).Stamp(Pick(cactusM, rng), Place(p, rng, Vector3.one * cs), Color.white, Color.white);
+                    Shadow(p, 1.3f * cs, 1.3f * cs, 0f, true, 0.35f);
+                }
+                else Cactus(KitAt(p), p, cs, c);
             }
             int houses = Mathf.RoundToInt(def.buildingCount * density);
             for (int i = 0; i < houses; i++)
             {
                 if (!TryPlace(clear + 12f, out Vector3 p)) continue;
-                House(KitAt(p), p, rng);
+                if (props != null)
+                {
+                    bool hut = def.theme == TrackTheme.Coastal && rng.NextDouble() < 0.6;
+                    Color wall = HouseWalls[rng.Next(HouseWalls.Length)], roof = HouseRoofs[rng.Next(HouseRoofs.Length)];
+                    PropMesh hm = hut ? Pick(hutM, rng) : Pick(houseM, rng);
+                    float hs = 0.95f + (float)rng.NextDouble() * 0.25f;
+                    KitAt(p).Stamp(hm, Place(p, rng, Vector3.one * hs), wall, roof);
+                    Shadow(p, (hm.Bounds.extents.x + 0.8f) * hs, (hm.Bounds.extents.z + 0.8f) * hs, lastYaw, false, 0.5f);
+                }
+                else House(KitAt(p), p, rng);
             }
             int mills = Mathf.RoundToInt(def.windmillCount * Mathf.Lerp(0.5f, 1f, density));
             for (int i = 0; i < mills; i++)
             {
                 if (!TryPlace(clear + 25f, out Vector3 p)) continue;
-                Windmill(KitAt(p), p, rng);
+                if (props != null)
+                {
+                    KitAt(p).Stamp(millM, Place(p, rng, Vector3.one * (1f + (float)rng.NextDouble() * 0.3f)), Color.white, Color.white);
+                    Shadow(p, 5f, 5f, 0f, true, 0.5f);
+                }
+                else Windmill(KitAt(p), p, rng);
             }
             for (int i = 0; i < kits.Length; i++)
-                if (kits[i].VertexCount > 0) TrackBuilder.AddRenderer(root, "Props" + i, kits[i].ToMesh("Props" + i), mats.vertexLit);
+                if (kits[i].VertexCount > 0) TrackBuilder.AddRenderer(root, "Props" + i, kits[i].ToMesh("Props" + i), mats.vertexLit, true);
+            if (shadows.VertexCount > 0 && mats.blobShadow != null) TrackBuilder.AddRenderer(root, "PropShadows", shadows.ToMesh("PropShadows"), mats.blobShadow);
 
             // Mountains and clouds: single far meshes, inside the far clip and softened by fog.
             var far = new MeshKit();
@@ -225,39 +307,77 @@ namespace TurboRush.Track
             return h;
         }
 
+        /// <summary>Metres per repeat of the terrain detail texture (RaceMaterials.ground).</summary>
+        public const float GroundDetailTile = 5f;
+
+        /// <summary>
+        /// Terrain: a smooth-shaded height grid (shared vertices, normals from the height field so the 4×4 chunks have
+        /// no seams), colours varied per vertex with a soft sand band at the shore, and world-space UVs for the tiling
+        /// detail texture.
+        /// </summary>
         private static void BuildGround(TrackDefinition def, TrackPath path, RaceMaterials mats, Transform root, Proximity prox, Vector3 center, float extent, float radius)
         {
             TrackPalette c = def.palette;
             float size = radius * 2f + 900f;
             int n = 72;
             float step = size / n;
-            var heights = new float[(n + 1) * (n + 1)];
+            int stride = n + 1;
+            var heights = new float[stride * stride];
+            float X(int i) => center.x - size * 0.5f + i * step;
+            float Z(int j) => center.z - size * 0.5f + j * step;
             for (int i = 0; i <= n; i++)
             for (int j = 0; j <= n; j++)
-            {
-                float x = center.x - size * 0.5f + i * step, z = center.z - size * 0.5f + j * step;
-                heights[i * (n + 1) + j] = GroundHeight(def, x, z, prox, center, extent, out _);
-            }
+                heights[i * stride + j] = GroundHeight(def, X(i), Z(j), prox, center, extent, out _);
+            float Hh(int i, int j) => heights[Mathf.Clamp(i, 0, n) * stride + Mathf.Clamp(j, 0, n)];
+            Color sand = new Color(0.93f, 0.85f, 0.62f), sandAlt = new Color(0.85f, 0.76f, 0.55f);
+            Material mat = mats.ground != null ? mats.ground : mats.vertexLit;
             int chunks = 4, per = n / chunks;
-            var k = new MeshKit();
             for (int cx = 0; cx < chunks; cx++)
             for (int cz = 0; cz < chunks; cz++)
             {
-                for (int i = cx * per; i < (cx + 1) * per; i++)
-                for (int j = cz * per; j < (cz + 1) * per; j++)
+                int vn = (per + 1) * (per + 1);
+                var v = new Vector3[vn];
+                var nrm = new Vector3[vn];
+                var col = new Color32[vn];
+                var uv = new Vector2[vn];
+                for (int a = 0; a <= per; a++)
+                for (int b = 0; b <= per; b++)
                 {
-                    float x0 = center.x - size * 0.5f + i * step, z0 = center.z - size * 0.5f + j * step;
-                    Vector3 a = new Vector3(x0, heights[i * (n + 1) + j], z0);
-                    Vector3 b = new Vector3(x0, heights[i * (n + 1) + j + 1], z0 + step);
-                    Vector3 cc = new Vector3(x0 + step, heights[(i + 1) * (n + 1) + j + 1], z0 + step);
-                    Vector3 d = new Vector3(x0 + step, heights[(i + 1) * (n + 1) + j], z0);
-                    float avgH = (a.y + b.y + cc.y + d.y) * 0.25f;
-                    Color col = Color.Lerp(c.ground, c.groundAlt, Noise(x0, z0, 0.02f));
-                    if (def.sea && avgH < def.seaLevel + 2.2f) col = Color.Lerp(new Color(0.93f, 0.85f, 0.62f), new Color(0.85f, 0.76f, 0.55f), Noise(x0, z0, 0.05f));
-                    k.Quad(a, b, cc, d, col);
+                    int i = cx * per + a, j = cz * per + b, k = a * (per + 1) + b;
+                    float x = X(i), z = Z(j), y = Hh(i, j);
+                    v[k] = new Vector3(x, y, z);
+                    nrm[k] = new Vector3(Hh(i - 1, j) - Hh(i + 1, j), 2f * step, Hh(i, j - 1) - Hh(i, j + 1)).normalized;
+                    Color cc = Color.Lerp(c.ground, c.groundAlt, Noise(x, z, 0.02f));
+                    cc *= 0.95f + 0.1f * Noise(x + 500f, z - 300f, 0.09f);
+                    if (def.sea)
+                    {
+                        float shore = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(def.seaLevel + 3.4f, def.seaLevel + 1.4f, y));
+                        cc = Color.Lerp(cc, Color.Lerp(sand, sandAlt, Noise(x, z, 0.05f)), shore);
+                    }
+                    cc.a = 0f;
+                    col[k] = cc;
+                    uv[k] = new Vector2(x / GroundDetailTile, z / GroundDetailTile);
                 }
-                TrackBuilder.AddRenderer(root, $"Ground{cx}{cz}", k.ToMesh($"Ground{cx}{cz}"), mats.vertexLit);
-                k.Clear();
+                var tris = new int[per * per * 6];
+                int t = 0;
+                for (int a = 0; a < per; a++)
+                for (int b = 0; b < per; b++)
+                {
+                    int k0 = a * (per + 1) + b, k1 = k0 + 1, k2 = k0 + per + 2, k3 = k0 + per + 1;
+                    // a-b-c-d order as the old Quad(a, b, cc, d): (i,j) (i,j+1) (i+1,j+1) (i+1,j)
+                    tris[t++] = k0; tris[t++] = k1; tris[t++] = k2;
+                    tris[t++] = k0; tris[t++] = k2; tris[t++] = k3;
+                }
+                var m = new Mesh { name = $"Ground{cx}{cz}" };
+                m.vertices = v;
+                m.normals = nrm;
+                m.colors32 = col;
+                m.uv = uv;
+                m.uv2 = new Vector2[vn];
+                m.triangles = tris;
+                m.RecalculateBounds();
+                m.UploadMeshData(true);
+                TrackBuilder.AddRenderer(root, m.name, m, mat);
             }
         }
 
@@ -359,11 +479,12 @@ namespace TurboRush.Track
             k.Prism(hub - face * 0.4f * s, face, 0.6f * s, 0.5f * s, 0.9f * s, 6, frame);
         }
 
+        private static readonly Color[] HouseWalls = { new Color(1f, 0.95f, 0.85f), new Color(0.98f, 0.8f, 0.7f), new Color(0.75f, 0.9f, 1f), new Color(1f, 0.92f, 0.6f) };
+        private static readonly Color[] HouseRoofs = { new Color(0.85f, 0.3f, 0.25f), new Color(0.25f, 0.5f, 0.8f), new Color(0.3f, 0.65f, 0.55f) };
+
         private static void House(MeshKit k, Vector3 p, System.Random rng)
         {
-            Color[] walls = { new Color(1f, 0.95f, 0.85f), new Color(0.98f, 0.8f, 0.7f), new Color(0.75f, 0.9f, 1f), new Color(1f, 0.92f, 0.6f) };
-            Color[] roofs = { new Color(0.85f, 0.3f, 0.25f), new Color(0.25f, 0.5f, 0.8f), new Color(0.3f, 0.65f, 0.55f) };
-            Color wall = walls[rng.Next(walls.Length)], roof = roofs[rng.Next(roofs.Length)];
+            Color wall = HouseWalls[rng.Next(HouseWalls.Length)], roof = HouseRoofs[rng.Next(HouseRoofs.Length)];
             float w = 8f + (float)rng.NextDouble() * 6f, d = 7f + (float)rng.NextDouble() * 4f, h = 5f + (float)rng.NextDouble() * 3f;
             Quaternion rot = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
             k.Box(p + Vector3.up * (h * 0.5f - 0.5f), new Vector3(w, h, d), rot, wall);

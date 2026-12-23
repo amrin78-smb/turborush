@@ -1,5 +1,6 @@
 // Lean URP shader for all Turbo Rush geometry: vertex colour x texture x tint, half-lambert main light + flat
 // ambient (SH), optional Blinn-Phong gloss (cars/water), paint mask (vertex alpha -> _Paint) and emission (UV2.x).
+// Linear fog that brightens towards the sun (per-vertex scatter term).
 // No shadows, no additional lights, SRP-Batcher compatible.
 Shader "TurboRush/VertexLit"
 {
@@ -22,6 +23,7 @@ Shader "TurboRush/VertexLit"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -51,7 +53,7 @@ Shader "TurboRush/VertexLit"
                 half4 color : COLOR;
                 float3 normalWS : TEXCOORD1;
                 float3 positionWS : TEXCOORD2;
-                half2 fogEmit : TEXCOORD3;
+                half3 fogEmit : TEXCOORD3; // fog factor, emission, sun scatter
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -66,7 +68,9 @@ Shader "TurboRush/VertexLit"
                 o.normalWS = TransformObjectToWorldNormal(i.normalOS);
                 o.uv = TRANSFORM_TEX(i.uv, _BaseMap);
                 o.color = i.color;
-                o.fogEmit = half2(ComputeFogFactor(p.positionCS.z), i.uv2.x);
+                // Sun scatter: fog looking towards the sun is brighter and warmer (per vertex: nearly free).
+                half scatter = pow(saturate(dot(normalize(p.positionWS - _WorldSpaceCameraPos), GetMainLight().direction)), 6.0h);
+                o.fogEmit = half3(ComputeFogFactor(p.positionCS.z), i.uv2.x, scatter);
                 return o;
             }
 
@@ -75,8 +79,12 @@ Shader "TurboRush/VertexLit"
                 half3 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
                 half3 albedo = tex * _BaseColor.rgb * i.color.rgb * lerp(half3(1,1,1), _Paint.rgb, i.color.a);
                 half3 n = normalize(i.normalWS);
+                #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE)
+                Light L = GetMainLight(TransformWorldToShadowCoord(i.positionWS)); // High preset only
+                #else
                 Light L = GetMainLight();
-                half ndl = saturate(dot(n, L.direction) * 0.6h + 0.4h);
+                #endif
+                half ndl = saturate(dot(n, L.direction) * 0.6h + 0.4h) * L.shadowAttenuation;
                 half3 col = albedo * (SampleSH(n) + L.color * ndl);
                 if (_Gloss > 0.001h)
                 {
@@ -87,9 +95,30 @@ Shader "TurboRush/VertexLit"
                     col += L.color * spec + rim;
                 }
                 col = lerp(col, albedo * _Emission, saturate(i.fogEmit.y));
-                col = MixFog(col, i.fogEmit.x);
+                half3 fogCol = lerp(unity_FogColor.rgb, L.color * 1.05h, i.fogEmit.z * 0.45h);
+                col = MixFogColor(col, fogCol, i.fogEmit.x);
                 return half4(col, 1);
             }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On ZTest LEqual ColorMask 0 Cull Back
+            HLSLPROGRAM
+            #pragma vertex TRShadowVert
+            #pragma fragment TRShadowFrag
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+                float4 _BaseMap_ST;
+                half4 _BaseColor;
+                half4 _Paint;
+                half _Gloss;
+                half _Emission;
+            CBUFFER_END
+            #include "TR_ShadowCaster.hlsl"
             ENDHLSL
         }
     }

@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1769cad12b195ae2ebdca96a684b2118, type: 3}
+  m_Name: PropLibrary
+  m_EditorClassIdentifier: TurboRush.Runtime::TurboRush.Track.PropLibrary
+  trees:
+  - {fileID: 4300000, guid: a3786a493992f17978ec836f1670059f, type: 2}
+  - {fileID: 4300000, guid: a2e35735585599966ac52f18f21faad9, type: 2}
+  - {fileID: 4300000, guid: 9441a07452a9810458f316580852fda2, type: 2}
+  pines:
+  - {fileID: 4300000, guid: edc0dbe0d61007d37b4f7e365f32a7c2, type: 2}
+  - {fileID: 4300000, guid: c3d10e041753f22cfb971d91a43868e0, type: 2}
+  palms:
+  - {fileID: 4300000, guid: 53b7172a50ac8d43eb1efaa9b63d343b, type: 2}
+  - {fileID: 4300000, guid: 7768554161940b537b117529ffe38187, type: 2}
+  cacti:
+  - {fileID: 4300000, guid: c13e137d531289c2c925bf7637ef8631, type: 2}
+  - {fileID: 4300000, guid: 015c3c268403ba3dbbb21260c72078ec, type: 2}
+  rocks:
+  - {fileID: 4300000, guid: 527292f7c25095876be8eade965ccb43, type: 2}
+  - {fileID: 4300000, guid: 0e2334c30c51865889c59a6700092492, type: 2}
+  - {fileID: 4300000, guid: 61c44309c647375c8802697cfbb0caf1, type: 2}
+  bushes:
+  - {fileID: 4300000, guid: 3e228b5cacd9cc58cafc3cbba7945db0, type: 2}
+  houses:
+  - {fileID: 4300000, guid: 2b7ede50f27d54179b9162cf4bc4ead8, type: 2}
+  - {fileID: 4300000, guid: cef1a31bcaa534f96a02e7bde98511e3, type: 2}
+  huts:
+  - {fileID: 4300000, guid: cadda8189bed3309596419f97d13c948, type: 2}
+  windmill: {fileID: 4300000, guid: 7572fb052a94155bbba765b8e67f802f, type: 2}
+  gantryTower: {fileID: 4300000, guid: d45d950f97cc206a1867bdde861ec6d6, type: 2}
+  gantryBeam: {fileID: 4300000, guid: 7d0f9538d8ade1943b8b4b6ccb45d0ea, type: 2}

@@ -13,8 +13,8 @@ namespace TurboRush.EditorTools
     /// </summary>
     public static class ProjectConfigurator
     {
-        public const string AppVersion = "0.4.1";
-        public const int AppVersionCode = 7;
+        public const string AppVersion = "0.5.0";
+        public const int AppVersionCode = 8;
         public const string ApplicationId = "com.studio.turborush3d";
         public const string ProductName = "Turbo Rush 3D";
         public const string CompanyName = "Nocvault";
@@ -140,7 +140,7 @@ namespace TurboRush.EditorTools
                    $"filter={AssetDatabase.GetAssetPath(PlayerSettings.Android.androidVulkanDeviceFilterListAsset)}";
         }
 
-        /// <summary>Three quality levels, each with its own lean URP asset. No realtime shadows, no HDR, no post.</summary>
+        /// <summary>Three quality levels, each with its own lean URP asset. Low/Medium: no shadows, HDR or post. High: sun shadows, HDR, post (GraphicsEffects).</summary>
         public static void ConfigureQuality()
         {
             var renderPipelines = new RenderPipelineAsset[3];
@@ -156,11 +156,19 @@ namespace TurboRush.EditorTools
                 void SetB(string n, bool v) { SerializedProperty p = so.FindProperty(n); if (p == null) throw new Exception("URP field " + n); p.boolValue = v; }
                 SetF("m_RenderScale", i == 0 ? 0.75f : i == 1 ? 0.9f : 1f);
                 SetI("m_MSAA", i == 0 ? 1 : i == 1 ? 2 : 4);
-                SetB("m_SupportsHDR", false);
-                SetB("m_MainLightShadowsSupported", false);
+                SetB("m_SupportsHDR", i == 2); // High: HDR so bloom picks out only really bright pixels
+                // Sun shadows on High only (capable phones; the Redmi A3 runs Low). One cascade, hard (crisp, cheap), 70 m.
+                bool high = i == 2;
+                SetB("m_MainLightShadowsSupported", high);
+                SetI("m_MainLightShadowmapResolution", 2048);
+                SetF("m_ShadowDistance", 70f);
+                SetI("m_ShadowCascadeCount", 1);
+                SetF("m_ShadowDepthBias", 1f);
+                SetF("m_ShadowNormalBias", 1f);
                 SetB("m_AdditionalLightShadowsSupported", false);
                 SetI("m_AdditionalLightsRenderingMode", 0);
                 SetB("m_SoftShadowsSupported", false);
+                SetI("m_SoftShadowQuality", 2);
                 SetB("m_RequireDepthTexture", false);
                 SetB("m_RequireOpaqueTexture", false);
                 SetB("m_UseSRPBatcher", true);
@@ -179,8 +187,9 @@ namespace TurboRush.EditorTools
                 SerializedProperty l = levels.GetArrayElementAtIndex(i);
                 l.FindPropertyRelative("name").stringValue = QualityNames[i];
                 l.FindPropertyRelative("pixelLightCount").intValue = 0;
-                l.FindPropertyRelative("shadows").intValue = 0;
-                l.FindPropertyRelative("shadowDistance").floatValue = 0;
+                // The engine's light culling still honours these under URP: High needs them on for its sun shadows.
+                l.FindPropertyRelative("shadows").intValue = i == 2 ? 2 : 0;
+                l.FindPropertyRelative("shadowDistance").floatValue = i == 2 ? 70f : 0f;
                 l.FindPropertyRelative("antiAliasing").intValue = 0;
                 l.FindPropertyRelative("vSyncCount").intValue = 0;
                 l.FindPropertyRelative("anisotropicTextures").intValue = i == 2 ? 1 : 0;

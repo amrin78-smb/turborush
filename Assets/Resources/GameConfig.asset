@@ -70,12 +70,15 @@ MonoBehaviour:
   materials:
     vertexLit: {fileID: 2100000, guid: 25e1bbc940070b653ba24525645a91f1, type: 2}
     road: {fileID: 2100000, guid: af00ce9bf18c95c2bab5b5cd5f377dec, type: 2}
+    ground: {fileID: 2100000, guid: 9de8f146131c7d82daf06b21cda8a98c, type: 2}
     water: {fileID: 2100000, guid: cbea18f7e2c4cc95f848f6a61b857a6b, type: 2}
     sky: {fileID: 2100000, guid: 0948807c354597717bd60029c74cad60, type: 2}
     blobShadow: {fileID: 2100000, guid: 2cf27460209d3e5af9533e91ef2ab915, type: 2}
     carBase: {fileID: 2100000, guid: 7ed757f12a4a7c48b818823ddfd7a514, type: 2}
     glow: {fileID: 2100000, guid: 52328d27e75ba2454afbbe02da819213, type: 2}
     bubble: {fileID: 2100000, guid: c48cbc689265294249ecb9532a1005f7, type: 2}
+  props: {fileID: 11400000, guid: bfa944ac575a56837b4b3498e8ccdf00, type: 2}
+  highQualityFx: {fileID: 11400000, guid: cf894fc4d9a3392498fe822f782c3552, type: 2}
   camera:
     distance: 8.5
     height: 3.4

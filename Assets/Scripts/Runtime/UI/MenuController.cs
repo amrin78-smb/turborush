@@ -4,6 +4,7 @@ using TurboRush.Core;
 using TurboRush.Save;
 using TurboRush.Track;
 using TurboRush.Vehicle;
+using TurboRush.Platform;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -50,6 +51,7 @@ namespace TurboRush.UI
             Progression.EnsureDefaults(m_S.Save, m_Cfg);
             TrackDefinition skin = m_Cfg.tracks.Length > 0 ? m_Cfg.tracks[0] : null;
             if (skin != null) RaceEnvironment.Apply(skin, m_Cfg.materials, m_Sun);
+            GraphicsEffects.Apply(m_Camera, m_Sun, m_Cfg.highQualityFx);
             RenderSettings.fogStartDistance = 60f;
             RenderSettings.fogEndDistance = 400f;
             BuildBackdrop();
@@ -138,6 +140,7 @@ namespace TurboRush.UI
             m_ShowCar = Instantiate(m_Cfg.cars[index].prefab, m_Turntable);
             m_ShowCar.transform.localPosition = Vector3.zero;
             m_ShowCar.transform.localRotation = Quaternion.identity;
+            GraphicsEffects.CastShadows(m_ShowCar);
             var view = m_ShowCar.GetComponent<RacerView>();
             if (view != null) view.enabled = false;
         }
@@ -422,6 +425,8 @@ namespace TurboRush.UI
         private void Changed()
         {
             m_S.ApplySettings();
+            GraphicsEffects.Apply(m_Camera, m_Sun, m_Cfg.highQualityFx); // a Graphics change shows at once
+            GraphicsEffects.CastShadows(m_ShowCar);
             m_S.Persist();
             RefreshSettings();
         }

@@ -25,6 +25,7 @@ Shader "TurboRush/CarPaint"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -94,8 +95,12 @@ Shader "TurboRush/CarPaint"
                 half3 albedo = _BaseColor.rgb * i.color.rgb * lerp(half3(1, 1, 1), _Paint.rgb, i.color.a);
                 half3 n = normalize(i.normalWS);
                 half3 v = normalize(GetWorldSpaceViewDir(i.positionWS));
+                #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE)
+                Light L = GetMainLight(TransformWorldToShadowCoord(i.positionWS)); // High preset only
+                #else
                 Light L = GetMainLight();
-                half ndl = saturate(dot(n, L.direction) * 0.6h + 0.4h);
+                #endif
+                half ndl = saturate(dot(n, L.direction) * 0.6h + 0.4h) * L.shadowAttenuation;
                 half3 diffuse = albedo * (SampleSH(n) + L.color * ndl);
 
                 half finish = i.fogEmitFinish.z;
@@ -117,6 +122,26 @@ Shader "TurboRush/CarPaint"
                 col = MixFog(col, i.fogEmitFinish.x);
                 return half4(col, 1);
             }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On ZTest LEqual ColorMask 0 Cull Back
+            HLSLPROGRAM
+            #pragma vertex TRShadowVert
+            #pragma fragment TRShadowFrag
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+                half4 _BaseColor;
+                half4 _Paint;
+                half _Gloss;
+                half _Coat;
+                half _Emission;
+            CBUFFER_END
+            #include "TR_ShadowCaster.hlsl"
             ENDHLSL
         }
     }

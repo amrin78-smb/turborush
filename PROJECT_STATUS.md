@@ -1,6 +1,6 @@
 # Turbo Rush 3D: project status
 
-_Last updated: 2026-12-23. Version 0.4.1 (versionCode 7): premium-toy Blaze, shiny paint, car-shaped shadows. 0.4.0: power-ups and difficulty levels. 0.3.2: louder engine sound. 0.3.1: app icon and splash logo. 0.3.0: M7 proper 3D car models. Earlier: 0.2.0 (M9), 0.1.0 (RC)._
+_Last updated: 2026-12-23. Version 0.5.0 (versionCode 8): CC0 music, Blender scenery with baked AO, terrain/sky/fog, High-only shadows and post. 0.4.1: premium-toy Blaze. 0.4.0: power-ups and difficulty levels. 0.3.2: louder engine sound. 0.3.1: app icon and splash logo. 0.3.0: M7 proper 3D car models. Earlier: 0.2.0 (M9), 0.1.0 (RC)._
 
 Owner feedback 2026-11-10: "It plays well"; on 0.3.1: "works fine, very smooth play", engine too soft (fixed in 0.3.2). Informal reports: the Redmi A3 checklist below (FPS, thermals, relaunch) has not been filled in yet.
 
@@ -90,4 +90,5 @@ because Unity's deny list makes PowerVR devices skip Vulkan and fall through to 
 | M9: More content | GDD "later content": slopes and gentle jumps, plus a 4th track (Hilltop Hops) | **Done** in 0.2.0; device feel pending. Correction: the 0.2.0 record of 46/46 EditMode tests came from a run before the sub-step change; one test (`ShippedJumpsAreOnStraightsAndAITakesThemCleanly`) then failed because it stepped at 1/30 s and missed the one-sub-step landing flag. Fixed in 0.3.0 (test-only; game events were correct). |
 | M11: Power-ups and difficulty | Turbo, Shield, boost pads (fixed placements, personal pickups); Easy / Normal / Hard (default Normal); balance checked with a scripted driver | **Done** in 0.4.0; on-device feel and FPS pending |
 | M12a: Premium-toy Blaze | Smooth Blender Blaze (7,164 tris), CarPaint clear-coat shader, chrome wheels, car-shaped shadows for all cars | **Done** in 0.4.1; owner: "looks good" on the Redmi A3; FPS not measured |
+| M12b: Music and scenery graphics | CC0 music (menu + one per theme); Blender props with baked AO and contact shadows; smooth terrain, new asphalt, sky/fog; High-only sun shadows, bloom, grading | **Done** in 0.5.0; Redmi A3 look and FPS: **Pending physical-device validation** |
 | M10: Polish | Better engine and music audio, a release keystore and store-ready signing | Not started |

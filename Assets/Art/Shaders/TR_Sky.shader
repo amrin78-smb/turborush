@@ -1,4 +1,4 @@
-// Gradient skybox with a soft sun. Colours are set per track at runtime.
+// Gradient skybox with horizon haze and a sun disc, halo and glow. Colours are set per track at runtime (RaceEnvironment).
 Shader "TurboRush/Sky"
 {
     Properties
@@ -28,9 +28,14 @@ Shader "TurboRush/Sky"
             half4 frag(V i) : SV_Target
             {
                 float3 d = normalize(i.dir);
-                half3 c = d.y > 0 ? lerp(_Horizon.rgb, _Top.rgb, pow(saturate(d.y), 0.55)) : lerp(_Horizon.rgb, _Bottom.rgb, saturate(-d.y * 4.0));
+                float up = saturate(d.y);
+                // gradient: deeper colour overhead, a bright hazy band at the horizon (aerial perspective)
+                half3 c = d.y > 0 ? lerp(_Horizon.rgb, _Top.rgb, pow(up, 0.45)) : lerp(_Horizon.rgb, _Bottom.rgb, saturate(-d.y * 4.0));
+                half haze = pow(1.0 - up, 8.0);
+                c = lerp(c, _Horizon.rgb * 1.08 + 0.04, haze * 0.55);
+                // sun: sharp disc, soft halo and a broad warm glow that also tints the haze on the sun's side
                 float s = saturate(dot(d, normalize(_SunDir.xyz)));
-                c += _SunColor.rgb * (pow(s, 900.0) * 1.2 + pow(s, 12.0) * 0.18);
+                c += _SunColor.rgb * (smoothstep(0.9993, 0.9997, s) * 1.4 + pow(s, 64.0) * 0.28 + pow(s, 6.0) * 0.12 * (0.5 + haze));
                 return half4(c, 1);
             }
             ENDHLSL

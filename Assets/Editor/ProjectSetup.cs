@@ -34,6 +34,8 @@ namespace TurboRush.EditorTools
                 UISkin skin = ArtBuilder.BuildUISkin();
                 Step("Audio", 0.35f);
                 AudioLibrary audio = AudioSynth.BuildAll();
+                Step("Props", 0.45f);
+                PropLibrary props = PropBuilder.Build();
                 Step("Cars", 0.5f);
                 CarDefinition[] cars = CarBuilder.BuildAll(mats);
                 Step("Tracks", 0.65f);
@@ -53,6 +55,8 @@ namespace TurboRush.EditorTools
                 cfg.audio = audio;
                 cfg.ui = skin;
                 cfg.materials = mats;
+                cfg.props = props;
+                cfg.highQualityFx = ArtBuilder.BuildHighQualityFx();
                 cfg.race = new Race.RaceTuning();
                 cfg.camera = new ChaseCameraSettings();
                 EditorUtility.SetDirty(cfg);
@@ -209,6 +213,8 @@ namespace TurboRush.EditorTools
                 if (cfg.audio != null && MusicImport.Load() != null)
                     foreach (TrackDefinition t in cfg.tracks)
                         if (cfg.audio.RaceMusicFor((int)t.theme).clip == cfg.audio.raceMusic) errors.Add($"Track {t.id}: no licensed race music for theme {t.theme}");
+                if (cfg.highQualityFx == null || !cfg.highQualityFx.Has<UnityEngine.Rendering.Universal.Bloom>()) errors.Add("High-quality post-processing profile missing");
+                if (cfg.props == null || !cfg.props.IsComplete) errors.Add("Prop library incomplete (run Tools/Blender/props.py, then setup)");
                 if (cfg.ui == null || cfg.ui.font == null || cfg.ui.rounded == null)
                     errors.Add($"UI skin incomplete (skin={cfg.ui != null}, font={cfg.ui != null && cfg.ui.font != null}, rounded={cfg.ui != null && cfg.ui.rounded != null})");
                 else for (int i = 0; i < (int)Icon.Count; i++) if (cfg.ui.Get((Icon)i) == null) errors.Add("Missing icon " + (Icon)i);

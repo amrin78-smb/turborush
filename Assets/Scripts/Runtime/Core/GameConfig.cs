@@ -21,6 +21,9 @@ namespace TurboRush.Core
         public AudioLibrary audio;
         public UISkin ui;
         public RaceMaterials materials;
+        public TurboRush.Track.PropLibrary props;
+        [Tooltip("Post-processing for the High preset only (bloom, colour grading, vignette).")]
+        public UnityEngine.Rendering.VolumeProfile highQualityFx;
 
         [Header("Camera")]
         public ChaseCameraSettings camera = new ChaseCameraSettings();
@@ -55,6 +58,7 @@ namespace TurboRush.Core
     {
         public Material vertexLit;      // all vertex-coloured world geometry
         public Material road;           // textured asphalt
+        public Material ground;         // terrain: vertex colour × tiling detail texture
         public Material water;
         public Material sky;            // skybox
         public Material blobShadow;

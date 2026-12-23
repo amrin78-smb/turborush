@@ -19,7 +19,7 @@ namespace TurboRush.Track
         private const float BarrierThickness = 0.5f;
         private const float DeckDepth = 1.6f;
 
-        public static GameObject Build(TrackDefinition def, TrackPath path, RaceMaterials mats, QualityProfile q, Transform parent)
+        public static GameObject Build(TrackDefinition def, TrackPath path, RaceMaterials mats, QualityProfile q, Transform parent, PropLibrary props = null)
         {
             var root = new GameObject("Track_" + def.id);
             root.transform.SetParent(parent, false);
@@ -39,7 +39,7 @@ namespace TurboRush.Track
                     chunk++;
                 }
             }
-            BuildStartGantry(def, path, deco);
+            BuildStartGantry(def, path, deco, props != null && props.IsComplete ? props : null);
             BuildCheckpointFlags(def, path, deco);
             BuildJumps(def, path, deco);
             BuildBoostPads(def, path, deco);
@@ -50,20 +50,21 @@ namespace TurboRush.Track
         private static void Emit(Transform parent, string name, MeshKit road, MeshKit deco, RaceMaterials mats)
         {
             if (road.VertexCount > 0) AddRenderer(parent, name + "_Road", road.ToMesh(name + "_Road"), mats.road);
-            if (deco.VertexCount > 0) AddRenderer(parent, name + "_Deco", deco.ToMesh(name + "_Deco"), mats.vertexLit);
+            if (deco.VertexCount > 0) AddRenderer(parent, name + "_Deco", deco.ToMesh(name + "_Deco"), mats.vertexLit, true);
             road.Clear();
             deco.Clear();
         }
 
-        public static MeshRenderer AddRenderer(Transform parent, string name, Mesh mesh, Material mat)
+        /// <param name="castShadows">Casts sun shadows (only drawn on the High preset, where the URP asset enables them).</param>
+        public static MeshRenderer AddRenderer(Transform parent, string name, Mesh mesh, Material mat, bool castShadows = false)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = mat;
-            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            mr.receiveShadows = false;
+            mr.shadowCastingMode = castShadows && TurboRush.Platform.GraphicsEffects.High ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = true;
             mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             mr.allowOcclusionWhenDynamic = false;
@@ -220,7 +221,7 @@ namespace TurboRush.Track
             else k.Tri(tip, back + up, back - up, black);
         }
 
-        private static void BuildStartGantry(TrackDefinition def, TrackPath path, MeshKit k)
+        private static void BuildStartGantry(TrackDefinition def, TrackPath path, MeshKit k, PropLibrary props)
         {
             TrackPalette c = def.palette;
             path.Sample(0f, out TrackSample s);
@@ -243,6 +244,15 @@ namespace TurboRush.Track
             float e = def.roadHalfWidth + def.shoulderWidth + 0.3f;
             Quaternion rot = Quaternion.LookRotation(s.forward, s.up);
             Color post = c.barrierA, beam = Color.Lerp(c.barrierA, Color.white, 0.15f);
+            if (props != null)
+            {
+                // Blender gantry: two posts with start lights facing the grid and a chequered beam stretched across.
+                PropMesh tower = PropMesh.From(props.gantryTower);
+                for (int side = -1; side <= 1; side += 2)
+                    k.Stamp(tower, Matrix4x4.TRS(s.position + s.right * (e * side), rot, Vector3.one), post, post);
+                k.Stamp(PropMesh.From(props.gantryBeam), Matrix4x4.TRS(s.position + s.up * 8.2f, rot, new Vector3(2f * e + 0.9f, 1f, 1f)), beam, beam);
+                return;
+            }
             for (int side = -1; side <= 1; side += 2)
                 k.Box(s.position + s.right * (e * side) + s.up * 4f, new Vector3(0.8f, 8f, 0.8f), rot, post);
             k.Box(s.position + s.up * 8.2f, new Vector3(2f * e + 0.8f, 1.6f, 0.9f), rot, beam);

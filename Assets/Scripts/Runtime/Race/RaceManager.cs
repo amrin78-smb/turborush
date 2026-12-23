@@ -62,9 +62,10 @@ namespace TurboRush.Race
 
             QualityProfile q = DeviceQualityManager.Current;
             RaceEnvironment.Apply(Track, cfg.materials, m_Sun);
+            GraphicsEffects.Apply(m_Camera.GetComponent<Camera>(), m_Sun, cfg.highQualityFx);
             var world = new GameObject("World").transform;
-            TrackBuilder.Build(Track, path, cfg.materials, q, world);
-            SceneryBuilder.Build(Track, path, cfg.materials, q, world, out _, out _);
+            TrackBuilder.Build(Track, path, cfg.materials, q, world, cfg.props);
+            SceneryBuilder.Build(Track, path, cfg.materials, q, world, out _, out _, cfg.props);
 
             int n = Mathf.Clamp(cfg.race.racerCount, 2, 8);
             RacerCars = new CarDefinition[n];
@@ -88,6 +89,7 @@ namespace TurboRush.Race
                 GameObject go = Instantiate(RacerCars[i].prefab, cars);
                 go.name = (i == 0 ? "Player_" : "AI_") + RacerCars[i].displayName;
                 m_Views[i] = go.GetComponent<RacerView>();
+                GraphicsEffects.CastShadows(go);
                 m_Effects[i] = go.AddComponent<RacerEffects>();
                 m_Effects[i].Init(cfg.materials, go.GetComponentsInChildren<Renderer>(), i);
             }
