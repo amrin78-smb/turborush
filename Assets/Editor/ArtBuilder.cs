@@ -37,8 +37,26 @@ namespace TurboRush.EditorTools
             m.road.SetTexture("_BaseMap", RoadTexture());
             m.road.SetColor("_BaseColor", Color.white);
             m.ground = EditorAssets.Material(Mat + "TR_Ground.mat", VertexLit);
+            // Detail maps average exactly 0.9, so a 1/0.9 tint keeps the vertex colours' brightness.
+            Color undo = Color.white * (1f / 0.9f);
             m.ground.SetTexture("_BaseMap", GroundDetailTexture());
-            m.ground.SetColor("_BaseColor", new Color(1.09f, 1.09f, 1.09f)); // the detail texture averages about 0.92
+            m.ground.SetColor("_BaseColor", undo);
+            m.ground.SetFloat("_Macro", 0.9f);
+            m.ground.SetFloat("_MacroTiling", 0.06f); // patches every ~80 m
+            m.groundSand = EditorAssets.Material(Mat + "TR_GroundSand.mat", VertexLit);
+            m.groundSand.SetTexture("_BaseMap", SandDetailTexture());
+            m.groundSand.SetColor("_BaseColor", undo);
+            m.groundSand.SetFloat("_Macro", 0.7f);
+            m.groundSand.SetFloat("_MacroTiling", 0.07f);
+            m.props = EditorAssets.Material(Mat + "TR_Props.mat", VertexLit);
+            m.props.SetTexture("_BaseMap", PropDetailTexture());
+            m.props.SetColor("_BaseColor", undo);
+            m.mountain = EditorAssets.Material(Mat + "TR_Mountain.mat", VertexLit);
+            m.mountain.SetTexture("_BaseMap", MountainDetailTexture());
+            m.mountain.SetColor("_BaseColor", undo);
+            m.mountainMesa = EditorAssets.Material(Mat + "TR_MountainMesa.mat", VertexLit);
+            m.mountainMesa.SetTexture("_BaseMap", MesaDetailTexture());
+            m.mountainMesa.SetColor("_BaseColor", undo);
             m.water = EditorAssets.Material(Mat + "TR_Water.mat", VertexLit);
             m.water.SetFloat("_Gloss", 0.8f);
             m.sky = EditorAssets.Material(Mat + "TR_Sky.mat", Find("TurboRush/Sky"));
@@ -52,7 +70,7 @@ namespace TurboRush.EditorTools
             m.bubble = EditorAssets.Material(Mat + "TR_Bubble.mat", Find("TurboRush/Glow"));
             m.bubble.SetColor("_Color", new Color(1f, 1f, 1f, 0.85f)); // tint comes from vertex colours
             m.bubble.SetFloat("_Rim", 1f);
-            foreach (Material mat in new[] { m.vertexLit, m.road, m.ground, m.water, m.sky, m.blobShadow, m.carBase, m.glow, m.bubble }) EditorUtility.SetDirty(mat);
+            foreach (Material mat in new[] { m.vertexLit, m.road, m.ground, m.groundSand, m.props, m.mountain, m.mountainMesa, m.water, m.sky, m.blobShadow, m.carBase, m.glow, m.bubble }) EditorUtility.SetDirty(mat);
             return m;
         }
 
@@ -122,32 +140,151 @@ namespace TurboRush.EditorTools
         }
 
         /// <summary>
-        /// Tileable grey detail for the terrain (multiplied with the vertex colour; mean about 0.92): blade-scale speckle
-        /// over soft clumps. Tiles every <see cref="Track.SceneryBuilder.GroundDetailTile"/> metres.
+        /// Grass detail, 256², tiling every SceneryBuilder.GroundDetailTile m: soft clumps, darker tufts,
+        /// short light and dark blade strokes and a few bright flecks (clover). Grey, so the vertex colours tint it per track.
         /// </summary>
         private static Texture2D GroundDetailTexture()
         {
             const int n = 256;
-            var t = new Texture2D(n, n, TextureFormat.RGBA32, true);
-            var px = new Color[n * n];
+            var g = new float[n * n];
             var rng = new System.Random(5);
             for (int y = 0; y < n; y++)
             for (int x = 0; x < n; x++)
             {
                 float u = (x + 0.5f) / n, v = (y + 0.5f) / n;
                 float clumps = PeriodicNoise(u, v, 5, 5, 21) * 0.55f + PeriodicNoise(u, v, 13, 13, 22) * 0.45f;
-                float blades = PeriodicNoise(u, v, 64, 64, 23) * 0.6f + (float)rng.NextDouble() * 0.4f;
-                float g = 0.8f + clumps * 0.12f + blades * 0.1f;
-                px[y * n + x] = new Color(g, g, g, 1f);
+                float tufts = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 0.8f, PeriodicNoise(u, v, 29, 29, 24)));
+                float fine = PeriodicNoise(u, v, 64, 64, 23) * 0.6f + (float)rng.NextDouble() * 0.4f;
+                g[y * n + x] = 0.72f + clumps * 0.26f + fine * 0.1f - tufts * 0.12f;
             }
+            // Blade strokes: short, mostly upright lines (seen from above they read as grain).
+            for (int k = 0; k < 2600; k++)
+            {
+                float x = (float)rng.NextDouble() * n, y = (float)rng.NextDouble() * n;
+                float a = ((float)rng.NextDouble() - 0.5f) * 2.2f, len = 3f + (float)rng.NextDouble() * 6f;
+                float d = rng.NextDouble() < 0.5 ? 0.09f : -0.08f;
+                for (float t = 0; t < len; t += 0.7f)
+                {
+                    int px = ((int)(x + Mathf.Sin(a) * t) % n + n) % n, py = ((int)(y + Mathf.Cos(a) * t) % n + n) % n;
+                    g[py * n + px] += d * (1f - t / len * 0.5f);
+                }
+            }
+            for (int k = 0; k < 90; k++) Dot(g, n, rng.Next(n), rng.Next(n), 1.4f, 0.22f);
+            return SaveGrey(g, n, n, Tex + "Ground_Detail.png", 0.9f);
+        }
+
+        /// <summary>Desert sand, 256²: wind ripples (warped so they wander), soft drift patches and fine grain.</summary>
+        private static Texture2D SandDetailTexture()
+        {
+            const int n = 256;
+            var g = new float[n * n];
+            var rng = new System.Random(6);
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float u = (x + 0.5f) / n, v = (y + 0.5f) / n;
+                float warp = PeriodicNoise(u, v, 3, 3, 31) * 1.6f + PeriodicNoise(u, v, 7, 7, 32) * 0.5f;
+                float ph = (v * 11f + warp) % 1f;
+                float ripple = ph < 0.7f ? ph / 0.7f : (1f - ph) / 0.3f; // gentle windward slope, steep lee
+                float drift = PeriodicNoise(u, v, 4, 4, 33);
+                g[y * n + x] = 0.8f + ripple * 0.13f + drift * 0.08f + ((float)rng.NextDouble() - 0.5f) * 0.07f;
+            }
+            return SaveGrey(g, n, n, Tex + "Sand_Detail.png", 0.9f);
+        }
+
+        /// <summary>
+        /// Desert mesa cliffs, 256², tiling every SceneryBuilder.MountainTile m: sharp vertical gullies and
+        /// ridges running down the cliffs, faint horizontal strata and coarse grain.
+        /// </summary>
+        private static Texture2D MesaDetailTexture()
+        {
+            const int n = 256;
+            var g = new float[n * n];
+            var rng = new System.Random(7);
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float u = (x + 0.5f) / n, v = (y + 0.5f) / n;
+                float wob = PeriodicNoise(u, v, 6, 3, 41) * 0.08f;
+                float a = PeriodicNoise(u + wob, v, 24, 3, 42), b = PeriodicNoise(u + wob, v, 52, 5, 43);
+                float gully = 1f - Mathf.Abs(a * 2f - 1f); // crest lines
+                float fineG = 1f - Mathf.Abs(b * 2f - 1f);
+                float strata = PeriodicNoise(u, v, 2, 36, 44);
+                float patch = PeriodicNoise(u, v, 5, 5, 45);
+                g[y * n + x] = 0.66f + gully * 0.2f + fineG * 0.1f + strata * 0.08f + patch * 0.08f + ((float)rng.NextDouble() - 0.5f) * 0.025f;
+            }
+            return SaveGrey(g, n, n, Tex + "Mesa_Detail.png", 0.9f);
+        }
+
+        /// <summary>
+        /// Green/alpine slopes, 256², tiling every SceneryBuilder.MountainTile m: patchy scrub and scree with short,
+        /// soft gullies (not the long cliff streaks of the mesas) and fine grain.
+        /// </summary>
+        private static Texture2D MountainDetailTexture()
+        {
+            const int n = 256;
+            var g = new float[n * n];
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float u = (x + 0.5f) / n, v = (y + 0.5f) / n;
+                float wob = PeriodicNoise(u, v, 8, 8, 61) * 0.06f;
+                float gully = 1f - Mathf.Abs(PeriodicNoise(u + wob, v, 22, 9, 62) * 2f - 1f);
+                float patch = PeriodicNoise(u, v, 6, 6, 63) * 0.6f + PeriodicNoise(u, v, 15, 15, 64) * 0.4f;
+                float fine = PeriodicNoise(u, v, 40, 40, 65) * 0.6f + PeriodicNoise(u, v, 80, 80, 66) * 0.4f;
+                // Smooth noise only: per-texel grain turns blocky when the texture is magnified on the near slopes.
+                g[y * n + x] = 0.74f + patch * 0.18f + gully * 0.1f + fine * 0.06f;
+            }
+            return SaveGrey(g, n, n, Tex + "Mountain_Detail.png", 0.9f);
+        }
+
+        /// <summary>Prop surface, 256², tiling every 2.5 m: mottled blotches (bark, leaves, stone, render) and fine grain.</summary>
+        private static Texture2D PropDetailTexture()
+        {
+            const int n = 256;
+            var g = new float[n * n];
+            var rng = new System.Random(8);
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float u = (x + 0.5f) / n, v = (y + 0.5f) / n;
+                float blot = PeriodicNoise(u, v, 7, 7, 51) * 0.5f + PeriodicNoise(u, v, 18, 18, 52) * 0.35f + PeriodicNoise(u, v, 40, 40, 53) * 0.15f;
+                float cell = 1f - Mathf.Abs(PeriodicNoise(u, v, 12, 12, 54) * 2f - 1f);
+                g[y * n + x] = 0.78f + blot * 0.17f - Mathf.SmoothStep(0.85f, 1f, cell) * 0.08f + ((float)rng.NextDouble() - 0.5f) * 0.06f;
+            }
+            return SaveGrey(g, n, n, Tex + "Prop_Detail.png", 0.9f);
+        }
+
+        private static void Dot(float[] g, int n, int cx, int cy, float r, float add)
+        {
+            int ri = Mathf.CeilToInt(r);
+            for (int dy = -ri; dy <= ri; dy++)
+            for (int dx = -ri; dx <= ri; dx++)
+            {
+                float f = 1f - Mathf.Sqrt(dx * dx + dy * dy) / (r + 0.5f);
+                if (f <= 0f) continue;
+                int x = ((cx + dx) % n + n) % n, y = ((cy + dy) % n + n) % n;
+                g[y * n + x] += add * f;
+            }
+        }
+
+        /// <summary>Saves a grey tiling detail map rescaled so its mean is exactly <paramref name="mean"/> (materials divide it out).</summary>
+        private static Texture2D SaveGrey(float[] g, int w, int h, string path, float mean)
+        {
+            double sum = 0;
+            foreach (float f in g) sum += f;
+            float k = mean / (float)(sum / g.Length);
+            var px = new Color[g.Length];
+            for (int i = 0; i < g.Length; i++) { float c = Mathf.Clamp01(g[i] * k); px[i] = new Color(c, c, c, 1f); }
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, true);
             t.SetPixels(px);
             t.Apply();
-            Texture2D saved = EditorAssets.SavePng(t, Tex + "Ground_Detail.png", false, default, true, TextureWrapMode.Repeat, 256);
-            var imp = (TextureImporter)AssetImporter.GetAtPath(Tex + "Ground_Detail.png");
+            Texture2D saved = EditorAssets.SavePng(t, path, false, default, true, TextureWrapMode.Repeat, Mathf.Max(w, h));
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
             imp.anisoLevel = 1;
             imp.filterMode = FilterMode.Trilinear;
             imp.SaveAndReimport();
-            return saved;
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         /// <summary>Anti-aliased band of half-width hw around centre c (u in 0..1, texture width px).</summary>

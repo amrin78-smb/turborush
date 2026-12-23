@@ -1,6 +1,6 @@
 # Turbo Rush 3D: project status
 
-_Last updated: 2026-12-23. Version 0.6.1 (versionCode 10): smooth mountains, clouds and boulders. 0.6.0: all 8 cars rebuilt as premium toys. 0.5.0: CC0 music, Blender scenery with baked AO, terrain/sky/fog, High-only shadows and post. 0.4.1: premium-toy Blaze. 0.4.0: power-ups and difficulty levels. 0.3.2: louder engine sound. 0.3.1: app icon and splash logo. 0.3.0: M7 proper 3D car models. Earlier: 0.2.0 (M9), 0.1.0 (RC)._
+_Last updated: 2026-12-23. Version 0.6.2 (versionCode 11): textured ground, mountains and props. 0.6.1: smooth mountains, clouds and boulders. 0.6.0: all 8 cars rebuilt as premium toys. 0.5.0: CC0 music, Blender scenery with baked AO, terrain/sky/fog, High-only shadows and post. 0.4.1: premium-toy Blaze. 0.4.0: power-ups and difficulty levels. 0.3.2: louder engine sound. 0.3.1: app icon and splash logo. 0.3.0: M7 proper 3D car models. Earlier: 0.2.0 (M9), 0.1.0 (RC)._
 
 Owner feedback 2026-11-10: "It plays well"; on 0.3.1: "works fine, very smooth play", engine too soft (fixed in 0.3.2). Informal reports: the Redmi A3 checklist below (FPS, thermals, relaunch) has not been filled in yet.
 
@@ -93,4 +93,5 @@ because Unity's deny list makes PowerVR devices skip Vulkan and fall through to 
 | M12b: Music and scenery graphics | CC0 music (menu + one per theme); Blender props with baked AO and contact shadows; smooth terrain, new asphalt, sky/fog; High-only sun shadows, bloom, grading | **Done** in 0.5.0; owner: "tested all ok" on the Redmi A3; FPS not measured |
 | M12c: Premium-toy car line-up | Zoom, Sunny, Mint, Grape, Tango, Frost, Bolt rebuilt with toykit (smooth bodies, CarPaint, chrome, mirrors, lamps, spoked wheels), each per its brief | **Done** in 0.6.0; Redmi A3 look and FPS with 6 detailed cars on the grid: **Pending physical-device validation** |
 | M12d: Smooth background scenery | Continuous smooth mountain ranges (two layers, snow caps; desert mesas), smooth clouds, smooth boulders | **Done** in 0.6.1; Redmi A3 look and FPS: **Pending physical-device validation** |
+| M12e: Textured scenery | Grass/sand detail with large-scale variation, rock textures on mountains and mesas, mottled props | **Done** in 0.6.2; Redmi A3 look and FPS: **Pending physical-device validation** |
 | M10: Polish | Better engine and music audio, a release keystore and store-ready signing | Not started |

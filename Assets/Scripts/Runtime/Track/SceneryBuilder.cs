@@ -227,7 +227,7 @@ namespace TurboRush.Track
                 else Windmill(KitAt(p), p, rng);
             }
             for (int i = 0; i < kits.Length; i++)
-                if (kits[i].VertexCount > 0) TrackBuilder.AddRenderer(root, "Props" + i, kits[i].ToMesh("Props" + i), mats.vertexLit, true);
+                if (kits[i].VertexCount > 0) TrackBuilder.AddRenderer(root, "Props" + i, kits[i].ToMesh("Props" + i), props != null && mats.props != null ? mats.props : mats.vertexLit, true);
             if (shadows.VertexCount > 0 && mats.blobShadow != null) TrackBuilder.AddRenderer(root, "PropShadows", shadows.ToMesh("PropShadows"), mats.blobShadow);
 
             // Mountains and clouds: single far meshes, inside the far clip and softened by fog.
@@ -235,7 +235,9 @@ namespace TurboRush.Track
             if (def.mountainRing && q.distantMountains)
             {
                 float ringR = Mathf.Min(radius + 250f, q.farClip * 0.82f);
-                Mountains(far, def, q, ctr, ringR, rng);
+                var mtn = new MeshKit();
+                Mountains(mtn, def, q, ctr, ringR, rng);
+                TrackBuilder.AddRenderer(root, "Mountains", mtn.ToMesh("Mountains"), MountainMaterial(def, mats));
             }
             int clouds = Mathf.RoundToInt(def.cloudCount * Mathf.Lerp(0.6f, 1f, density));
             for (int i = 0; i < clouds; i++)
@@ -277,6 +279,12 @@ namespace TurboRush.Track
             Range(far, def, ctr, rng, segs, ringR * 0.80f, ringR * 0.88f, desert ? 35f : 55f, desert ? 75f : 125f, 17, foot, -1f, desert);
         }
 
+        private static Material MountainMaterial(TrackDefinition def, RaceMaterials mats)
+        {
+            Material m = def.theme == TrackTheme.Desert ? mats.mountainMesa : mats.mountain;
+            return m != null ? m : mats.vertexLit;
+        }
+
         private static void Range(MeshKit far, TrackDefinition def, Vector3 ctr, System.Random rng, int segs, float rFront, float rRidge,
                                   float hMin, float hMax, int peaks, Color rock, float snowLine, bool mesa)
         {
@@ -312,10 +320,13 @@ namespace TurboRush.Track
             int rows = ts.Length;
             float baseY = def.groundHeight - 30f;
             float depth = rRidge - rFront;
-            var pts = new Vector3[rows * segs];
-            var cols = new Color[rows * segs];
+            int cols0 = segs + 1; // a duplicate seam column carries u = tiles round the ring
+            float tiles = Mathf.Max(1f, Mathf.Round(Mathf.PI * 2f * rRidge / MountainTile));
+            var pts = new Vector3[rows * cols0];
+            var cols = new Color[rows * cols0];
+            var uvs = new Vector2[rows * cols0];
             Color snow = new Color(0.95f, 0.97f, 1f);
-            for (int s = 0; s < segs; s++)
+            for (int s = 0; s < cols0; s++)
             {
                 float th = s / (float)segs * Mathf.PI * 2f;
                 float H = Ridge(th) + 30f;
@@ -331,7 +342,8 @@ namespace TurboRush.Track
                     else lift = 1f - Mathf.SmoothStep(0f, 1f, (t - 1f) / 0.6f);
                     float rad = rFront + depth * t + (Detail(th, 4f) - 0.5f) * depth * 0.5f; // ridge not a perfect circle
                     float y = baseY + H * lift;
-                    pts[r * segs + s] = ctr + dir * rad + Vector3.up * (y - ctr.y);
+                    pts[r * cols0 + s] = ctr + dir * rad + Vector3.up * (y - ctr.y);
+                    uvs[r * cols0 + s] = new Vector2(s / (float)segs * tiles, (y - baseY) / MountainTile);
                     Color col = rock * Mathf.Lerp(0.8f, 1.06f, Mathf.Clamp01(lift)) * tone;
                     if (mesa) col *= 0.94f + 0.06f * Mathf.Sin(y * 0.16f) + 0.04f * Mathf.Sin(y * 0.41f + 1.3f); // sandstone bands
                     if (snowLine > 0f)
@@ -341,10 +353,10 @@ namespace TurboRush.Track
                         col = Color.Lerp(col, snow, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(snowLine, snowLine + 0.1f, rel)) * Mathf.Clamp01((hFrac - 0.3f) * 4f));
                     }
                     col.a = 1f;
-                    cols[r * segs + s] = col;
+                    cols[r * cols0 + s] = col;
                 }
             }
-            far.Surface(pts, cols, rows, segs, true, ctr);
+            far.Surface(pts, cols, rows, cols0, false, ctr, uvs, true);
         }
 
         private static float Noise(float x, float z, float scale) => Mathf.PerlinNoise(x * scale + 1000f, z * scale + 1000f);
@@ -381,6 +393,9 @@ namespace TurboRush.Track
         /// <summary>Metres per repeat of the terrain detail texture (RaceMaterials.ground).</summary>
         public const float GroundDetailTile = 5f;
 
+        /// <summary>Metres per repeat of the mountain rock texture (RaceMaterials.mountain), round the ring and upwards.</summary>
+        public const float MountainTile = 160f;
+
         /// <summary>
         /// Terrain: a smooth-shaded height grid (shared vertices, normals from the height field so the 4×4 chunks have
         /// no seams), colours varied per vertex with a soft sand band at the shore, and world-space UVs for the tiling
@@ -401,7 +416,7 @@ namespace TurboRush.Track
                 heights[i * stride + j] = GroundHeight(def, X(i), Z(j), prox, center, extent, out _);
             float Hh(int i, int j) => heights[Mathf.Clamp(i, 0, n) * stride + Mathf.Clamp(j, 0, n)];
             Color sand = new Color(0.93f, 0.85f, 0.62f), sandAlt = new Color(0.85f, 0.76f, 0.55f);
-            Material mat = mats.ground != null ? mats.ground : mats.vertexLit;
+            Material mat = def.theme == TrackTheme.Desert && mats.groundSand != null ? mats.groundSand : mats.ground != null ? mats.ground : mats.vertexLit;
             int chunks = 4, per = n / chunks;
             for (int cx = 0; cx < chunks; cx++)
             for (int cz = 0; cz < chunks; cz++)

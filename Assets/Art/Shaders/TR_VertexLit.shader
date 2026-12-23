@@ -11,6 +11,8 @@ Shader "TurboRush/VertexLit"
         _Paint ("Paint (vertex alpha mask)", Color) = (1,1,1,1)
         _Gloss ("Gloss", Range(0,1)) = 0
         _Emission ("Emission strength", Range(0,3)) = 1.2
+        _Macro ("Macro variation (second, large-scale sample of the texture)", Range(0,2)) = 0
+        _MacroTiling ("Macro tiling (relative to the texture UVs)", Float) = 0.05
     }
     SubShader
     {
@@ -35,6 +37,8 @@ Shader "TurboRush/VertexLit"
                 half4 _Paint;
                 half _Gloss;
                 half _Emission;
+                half _Macro;
+                float _MacroTiling;
             CBUFFER_END
 
             struct Attributes
@@ -77,6 +81,12 @@ Shader "TurboRush/VertexLit"
             half4 frag(Varyings i) : SV_Target
             {
                 half3 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
+                if (_Macro > 0.001h)
+                {
+                    // The same texture again at a much larger scale breaks up visible tiling over open ground.
+                    half m = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv * _MacroTiling + 0.37).g;
+                    tex *= 1.0h + (m - 0.9h) * _Macro;
+                }
                 half3 albedo = tex * _BaseColor.rgb * i.color.rgb * lerp(half3(1,1,1), _Paint.rgb, i.color.a);
                 half3 n = normalize(i.normalWS);
                 #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE)
@@ -117,6 +127,8 @@ Shader "TurboRush/VertexLit"
                 half4 _Paint;
                 half _Gloss;
                 half _Emission;
+                half _Macro;
+                float _MacroTiling;
             CBUFFER_END
             #include "TR_ShadowCaster.hlsl"
             ENDHLSL

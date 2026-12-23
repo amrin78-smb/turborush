@@ -31,8 +31,10 @@ Material:
     m_Floats:
     - _Emission: 1.2
     - _Gloss: 0
+    - _Macro: 0.9
+    - _MacroTiling: 0.06
     m_Colors:
-    - _BaseColor: {r: 1.09, g: 1.09, b: 1.09, a: 1}
+    - _BaseColor: {r: 1.1111112, g: 1.1111112, b: 1.1111112, a: 1.1111112}
     - _Paint: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -31,6 +31,8 @@ Material:
     m_Floats:
     - _Emission: 1.2
     - _Gloss: 1
+    - _Macro: 0
+    - _MacroTiling: 0.05
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Paint: {r: 1, g: 0.8, b: 0.078431375, a: 1}

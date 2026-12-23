@@ -51,6 +51,17 @@ Screenshots: `Docs/screenshots/` (contact sheet: `layout_contact_sheet.png`).
 **Pending physical-device validation.** No device was attached to the build machine.
 Second-launch regression, FPS, thermals, selected graphics API: follow `Docs/REDMI_A3_TEST_CHECKLIST.md` and record the results here.
 
+## 0.6.2 (versionCode 11), textured scenery: release APK, 2026-12-23
+`Tools/verify_apk.sh` **PASS** (`Docs/validation/RC_0.6.2_release_apk.txt`): `arm64-v8a` + `armeabi-v7a`, PowerVR filter packaged,
+landscape, no INTERNET. Size 59,209,829 bytes · SHA-256 `29526bd1a868a3d33b8fd1582daeadca9de6813370cfe4e9bdb3da45eb6ed973`.
+
+| Check | Result |
+|---|---|
+| EditMode / PlayMode tests | 68/68 and 3/3 passed |
+| Low-preset geometry per track (`SceneryBudgetTests`) | 61k–100k triangles (unchanged); +1 renderer on tracks with mountains |
+| Linux autopilot 1920×1080 | Hilltop/High, Skyway/High, Desert/High, Coastal/Low, Hilltop/Low: PASS, 0 errors (`Docs/screenshots/m12e_*.png`) |
+| Redmi A3: look and FPS (ground now samples its texture twice) | **Pending physical-device validation** |
+
 ## 0.6.1 (versionCode 10), smooth background scenery: release APK, 2026-12-23
 `Tools/verify_apk.sh` **PASS** (`Docs/validation/RC_0.6.1_release_apk.txt`): `arm64-v8a` + `armeabi-v7a`, PowerVR filter packaged,
 landscape, no INTERNET. Size 59,064,593 bytes · SHA-256 `0d464e53345b67cbf3cde608cdbe82080547a07297448b58c07f4843007333f7`.

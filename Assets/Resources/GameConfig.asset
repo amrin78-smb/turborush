@@ -71,6 +71,10 @@ MonoBehaviour:
     vertexLit: {fileID: 2100000, guid: 25e1bbc940070b653ba24525645a91f1, type: 2}
     road: {fileID: 2100000, guid: af00ce9bf18c95c2bab5b5cd5f377dec, type: 2}
     ground: {fileID: 2100000, guid: 9de8f146131c7d82daf06b21cda8a98c, type: 2}
+    groundSand: {fileID: 2100000, guid: de5005a511de0427b96c260d878773fa, type: 2}
+    props: {fileID: 2100000, guid: 01ae595833a0684a4b18c6df6ef27404, type: 2}
+    mountain: {fileID: 2100000, guid: cd7fbe501b64c9cfda8446ea214390ca, type: 2}
+    mountainMesa: {fileID: 2100000, guid: 36d61b3d4f1f0088e8ce00ccc40ab6e9, type: 2}
     water: {fileID: 2100000, guid: cbea18f7e2c4cc95f848f6a61b857a6b, type: 2}
     sky: {fileID: 2100000, guid: 0948807c354597717bd60029c74cad60, type: 2}
     blobShadow: {fileID: 2100000, guid: 2cf27460209d3e5af9533e91ef2ab915, type: 2}

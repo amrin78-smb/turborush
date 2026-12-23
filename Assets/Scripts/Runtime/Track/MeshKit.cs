@@ -23,6 +23,7 @@ namespace TurboRush.Track
         /// <summary>Surface finish for TurboRush/CarPaint: 0 matte, 0..1 clear coat, 2 chrome.</summary>
         public float Finish;
         public bool PaintMask; // when true vertex alpha = 1 (painted with the material's _Paint colour)
+        public float StampUVScale = 0.4f; // detail-texture repeats per metre on stamped props
 
         public int VertexCount => V.Count;
 
@@ -126,8 +127,12 @@ namespace TurboRush.Track
             {
                 Color32 c = prop.C[i];
                 Color tint = c.a > 191 ? tintA : c.a > 63 ? tintB : Color.white;
-                Add(m.MultiplyPoint3x4(prop.V[i]), new Color(c.r / 255f * tint.r, c.g / 255f * tint.g, c.b / 255f * tint.b), Vector2.zero);
-                N.Add(nm.MultiplyVector(prop.N[i]).normalized);
+                Vector3 w = m.MultiplyPoint3x4(prop.V[i]), wn = nm.MultiplyVector(prop.N[i]).normalized;
+                // World-space box projection for the props' detail texture (consistent density whatever the scale).
+                Vector3 an = new Vector3(Mathf.Abs(wn.x), Mathf.Abs(wn.y), Mathf.Abs(wn.z));
+                Vector2 uv = an.y >= an.x && an.y >= an.z ? new Vector2(w.x, w.z) : an.x >= an.z ? new Vector2(w.z, w.y) : new Vector2(w.x, w.y);
+                Add(w, new Color(c.r / 255f * tint.r, c.g / 255f * tint.g, c.b / 255f * tint.b), uv * StampUVScale);
+                N.Add(wn);
             }
             for (int i = 0; i < prop.T.Length; i += 3)
             {
@@ -142,12 +147,15 @@ namespace TurboRush.Track
         /// Vertex normals are averaged from the faces around each vertex, so the surface shades without facets.
         /// The winding is chosen so the first quad faces viewFrom.
         /// </summary>
-        public void Surface(IList<Vector3> p, IList<Color> col, int rows, int cols, bool wrap, Vector3 viewFrom)
+        /// With weldEnds (and no wrap) the first and last columns share normals: a closed ring with a UV seam column.
+        public void Surface(IList<Vector3> p, IList<Color> col, int rows, int cols, bool wrap, Vector3 viewFrom,
+                            IList<Vector2> uv = null, bool weldEnds = false)
         {
-            if (rows < 2 || cols < 2 || p.Count != rows * cols || col.Count != p.Count) throw new System.ArgumentException("Surface grid size");
+            if (rows < 2 || cols < 2 || p.Count != rows * cols || col.Count != p.Count || (uv != null && uv.Count != p.Count))
+                throw new System.ArgumentException("Surface grid size");
             MakeExplicit();
             int i0 = V.Count;
-            for (int k = 0; k < p.Count; k++) Add(p[k], col[k], Vector2.zero);
+            for (int k = 0; k < p.Count; k++) Add(p[k], col[k], uv != null ? uv[k] : Vector2.zero);
             Vector3 f0 = Vector3.Cross(p[cols] - p[0], p[cols + 1] - p[0]);
             bool flip = Vector3.Dot(f0, viewFrom - p[0]) < 0f;
             var acc = new Vector3[p.Count];
@@ -166,6 +174,12 @@ namespace TurboRush.Track
                 Face(a, d, e);
                 Face(a, e, b);
             }
+            if (weldEnds && !wrap)
+                for (int r = 0; r < rows; r++)
+                {
+                    Vector3 sum = acc[r * cols] + acc[r * cols + cols - 1];
+                    acc[r * cols] = acc[r * cols + cols - 1] = sum;
+                }
             for (int k = 0; k < acc.Length; k++) N.Add(acc[k].sqrMagnitude > 1e-12f ? acc[k].normalized : Vector3.up);
         }
 

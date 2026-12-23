@@ -58,7 +58,11 @@ namespace TurboRush.Core
     {
         public Material vertexLit;      // all vertex-coloured world geometry
         public Material road;           // textured asphalt
-        public Material ground;         // terrain: vertex colour × tiling detail texture
+        public Material ground;         // terrain: vertex colour × tiling detail texture (grass)
+        public Material groundSand;     // desert terrain: rippled sand detail
+        public Material props;          // Blender props: vertex colour × mottled detail (box-projected UVs)
+        public Material mountain;       // distant ranges: vertex colour × patchy slopes and soft gullies
+        public Material mountainMesa;   // desert mesas: vertex colour × cliff gullies and strata
         public Material water;
         public Material sky;            // skybox
         public Material blobShadow;

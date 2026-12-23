@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.2 (versionCode 11) — 2026-12-23: textured scenery
+- **Ground**: a stronger grass detail texture (clumps, tufts, blade strokes, clover flecks) plus a second, large-scale
+  sample of the same texture (new `_Macro` option in `TR_VertexLit`) that breaks up the 5 m tiling with ~80 m patches.
+  Desert Dash gets its own rippled sand texture.
+- **Mountains**: rock texture mapped round each range (160 m tiles): soft gullies and patchy slopes on the green and
+  snowy ranges, sharp cliff gullies with strata on the desert mesas (`TR_Mountain`, `TR_MountainMesa`).
+- **Props** (trees, rocks, houses, cacti): a mottled detail texture via world-space box-projected UVs (`TR_Props`).
+- All detail maps are generated grey tiles normalised to a mean of 0.9, so track colours stay the same on average.
+  Triangles unchanged; one more draw call on tracks with mountains (the ranges are now their own mesh).
+
 ## 0.6.1 (versionCode 10) — 2026-12-23: smooth mountains and background scenery
 - **Mountains**: the 34 separate six-sided pyramids are replaced by two continuous, smooth-shaded ranges round each track
   (a tall far range and lower foothills in front, tinted towards the grass). Ridge lines come from overlapping rounded peaks
