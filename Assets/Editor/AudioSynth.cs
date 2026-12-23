@@ -8,7 +8,7 @@ namespace TurboRush.EditorTools
 {
     /// <summary>
     /// Procedural, original placeholder audio (no external samples): engine and rumble loops, race cues, UI blips
-    /// and two short cheerful music loops. Gentle envelopes and limited peaks (child-friendly mix).
+    /// and two short cheerful music loops (fallbacks: the shipped music is CC0, see MusicImport). Gentle envelopes and limited peaks (child-friendly mix).
     /// Replace any clip by assigning a different AudioClip in Assets/ScriptableObjects/AudioLibrary.asset.
     /// </summary>
     public static class AudioSynth
@@ -45,6 +45,8 @@ namespace TurboRush.EditorTools
             lib.sfx = sfx;
             lib.menuMusic = Save(MusicDir + "menu_music.wav", Music(118f, 16, false), true, true);
             lib.raceMusic = Save(MusicDir + "race_music.wav", Music(138f, 16, true), true, true);
+            lib.menuMusicVolume = 1f;
+            MusicImport.Apply(lib); // licensed CC0 tracks (Art/Music) replace the menu loop and give each theme its own race music
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();
             return lib;

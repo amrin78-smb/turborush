@@ -116,7 +116,7 @@ namespace TurboRush.Race
 
         private void Start()
         {
-            m_Services.Audio.PlayMusic(true);
+            m_Services.Audio.PlayMusic(true, (int)Track.theme);
             BeginCountdown();
         }
 

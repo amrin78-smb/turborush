@@ -206,6 +206,9 @@ namespace TurboRush.EditorTools
                 if (cfg.audio == null || cfg.audio.engineLoop == null || cfg.audio.menuMusic == null)
                     errors.Add($"Audio library incomplete (lib={cfg.audio != null}, engine={cfg.audio != null && cfg.audio.engineLoop != null}, music={cfg.audio != null && cfg.audio.menuMusic != null})");
                 else for (int i = 0; i < Enum.GetValues(typeof(Sfx)).Length; i++) if (cfg.audio.Get((Sfx)i) == null) errors.Add("Missing SFX " + (Sfx)i);
+                if (cfg.audio != null && MusicImport.Load() != null)
+                    foreach (TrackDefinition t in cfg.tracks)
+                        if (cfg.audio.RaceMusicFor((int)t.theme).clip == cfg.audio.raceMusic) errors.Add($"Track {t.id}: no licensed race music for theme {t.theme}");
                 if (cfg.ui == null || cfg.ui.font == null || cfg.ui.rounded == null)
                     errors.Add($"UI skin incomplete (skin={cfg.ui != null}, font={cfg.ui != null && cfg.ui.font != null}, rounded={cfg.ui != null && cfg.ui.rounded != null})");
                 else for (int i = 0; i < (int)Icon.Count; i++) if (cfg.ui.Get((Icon)i) == null) errors.Add("Missing icon " + (Icon)i);

@@ -57,11 +57,13 @@ namespace TurboRush.Audio
             if (!m_Settings.sfx) { m_Engine.volume = 0f; m_Rumble.volume = 0f; }
         }
 
-        public void PlayMusic(bool race)
+        /// <summary>Menu music, or race music for a track theme (index = (int)TrackTheme; -1 = shared race loop).</summary>
+        public void PlayMusic(bool race, int theme = -1)
         {
             if (m_Lib == null) return;
-            AudioClip clip = race ? m_Lib.raceMusic : m_Lib.menuMusic;
-            m_MusicGain = race ? m_Lib.raceMusicVolume : 1f;
+            MusicTrack t = race ? m_Lib.RaceMusicFor(theme) : new MusicTrack { clip = m_Lib.menuMusic, volume = m_Lib.menuMusicVolume };
+            AudioClip clip = t.clip;
+            m_MusicGain = t.volume;
             ApplySettings();
             if (clip == m_CurrentMusic && m_Music.isPlaying) return;
             m_CurrentMusic = clip;

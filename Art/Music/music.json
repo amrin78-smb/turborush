@@ -1,0 +1,60 @@
+{
+  "_note": "Licensed music for Turbo Rush 3D. Every track must be CC0 (no attribution clause, no CC-BY). Rebuild the .ogg files with Tools/Music/fetch_music.sh. 'use' is Menu or a TrackTheme (Skyway, Desert, Coastal, Hills). 'rms' is measured by prepare_music.py and sets the mix level.",
+  "tracks": [
+    {
+      "use": "Menu",
+      "file": "menu_poupis_theme.ogg",
+      "title": "Poupi's Theme",
+      "artist": "Komiku (Loyalty Freak Music)",
+      "license": "CC0 1.0",
+      "page": "https://opengameart.org/content/poupis-incredible-adventures-full-album",
+      "url": "https://opengameart.org/sites/default/files/Komiku%20-%20Poupi%27s%20incredible%20adventures%20%21%20-%2002%20Poupi%27s%20Theme_1.mp3",
+      "sha256": "8b11e4bcd6b47cb12faaed873c36a4a518dc972e6d48b1bf99fc732da1c95897",
+      "rms": 0.0606
+    },
+    {
+      "use": "Skyway",
+      "file": "race_run_against_the_universe.ogg",
+      "title": "Run against the universe",
+      "artist": "Komiku (Loyalty Freak Music)",
+      "license": "CC0 1.0",
+      "page": "https://opengameart.org/content/poupis-incredible-adventures-full-album",
+      "url": "https://opengameart.org/sites/default/files/Komiku%20-%20Poupi%27s%20incredible%20adventures%20%21%20-%2007%20Run%20against%20the%20universe_1.mp3",
+      "sha256": "3ca4f93d2ed2a2d59c1df1135c047bba7a42fac82d8e6be4b4f0878444c2774b",
+      "rms": 0.1547
+    },
+    {
+      "use": "Desert",
+      "file": "race_the_challenge.ogg",
+      "title": "The Challenge",
+      "artist": "Komiku (Loyalty Freak Music)",
+      "license": "CC0 1.0",
+      "page": "https://opengameart.org/content/poupis-incredible-adventures-full-album",
+      "url": "https://opengameart.org/sites/default/files/Komiku%20-%20Poupi%27s%20incredible%20adventures%20%21%20-%2062%20The%20Challenge_0.mp3",
+      "sha256": "92830102813fb3e014139d7a914bf53863049359565ac17201951e02eaf9f623",
+      "rms": 0.1484
+    },
+    {
+      "use": "Coastal",
+      "file": "race_surfing.ogg",
+      "title": "Surfing",
+      "artist": "Komiku (Loyalty Freak Music)",
+      "license": "CC0 1.0",
+      "page": "https://opengameart.org/content/poupis-incredible-adventures-full-album",
+      "url": "https://opengameart.org/sites/default/files/Komiku%20-%20Poupi%27s%20incredible%20adventures%20%21%20-%2005%20Surfing_1.mp3",
+      "sha256": "303deb5712aca1ff042e24ddfe55f14b32e8da7a5ffae611cd3ccd067ac56f7d",
+      "rms": 0.1361
+    },
+    {
+      "use": "Hills",
+      "file": "race_cat_race_challenge.ogg",
+      "title": "Cat Race Challenge",
+      "artist": "Komiku (Loyalty Freak Music)",
+      "license": "CC0 1.0",
+      "page": "https://opengameart.org/content/poupis-incredible-adventures-full-album",
+      "url": "https://opengameart.org/sites/default/files/Komiku%20-%20Poupi%27s%20incredible%20adventures%20%21%20-%2019%20Cat%20Race%20Challenge_0.mp3",
+      "sha256": "b81195ceb11d95d499909246b1e7e68517be3634507b322fb1be70ea4eccf1dd",
+      "rms": 0.1331
+    }
+  ]
+}

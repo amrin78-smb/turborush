@@ -12,8 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d601e8e6b7a30fe138d74533bd307d10, type: 3}
   m_Name: AudioLibrary
   m_EditorClassIdentifier: TurboRush.Runtime::TurboRush.Audio.AudioLibrary
-  menuMusic: {fileID: 8300000, guid: d1f1c8fd5a94c687eb89395a2b24e725, type: 3}
+  menuMusic: {fileID: 8300000, guid: e71188eeea50f3a27829e10ad90095ee, type: 3}
+  menuMusicVolume: 1
   raceMusic: {fileID: 8300000, guid: d2d933a23c51030b39b98a8885c8c8c6, type: 3}
+  themeMusic:
+  - clip: {fileID: 8300000, guid: cdc8b49520cfdbadbb7d34f12052ebb1, type: 3}
+    volume: 0.25856498
+  - clip: {fileID: 8300000, guid: 1a5c6635beb025c09a18988fa37f1bdc, type: 3}
+    volume: 0.26954177
+  - clip: {fileID: 8300000, guid: 7bf6791f2e78e225db119db785d1e7b8, type: 3}
+    volume: 0.29390156
+  - clip: {fileID: 8300000, guid: 6b42fd1754b563d6eaeeda30b5037051, type: 3}
+    volume: 0.3005259
   engineLoop: {fileID: 8300000, guid: 69f93daa9e7d88ca3844e2b3f0b8c7f4, type: 3}
   offroadLoop: {fileID: 8300000, guid: 9a424edcd6c2467e894fd64c8267f6ba, type: 3}
   sfx:
