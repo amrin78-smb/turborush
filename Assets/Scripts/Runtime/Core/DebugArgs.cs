@@ -12,6 +12,7 @@ namespace TurboRush.Core
     ///  -tr-track &lt;id&gt;          track for the autopilot race
     ///  -tr-fast                shorten the autopilot race (teleport near the finish)
     ///  -tr-difficulty &lt;level&gt;  Easy|Normal|Hard for the race (test players only)
+    ///  -tr-pedal               race with Auto Go off (gas pedal on screen; the autopilot holds and releases it)
     /// </summary>
     public static class DebugArgs
     {
@@ -24,6 +25,8 @@ namespace TurboRush.Core
         public static Save.QualityChoice? Quality { get; private set; }
         /// <summary>-tr-difficulty Easy|Normal|Hard overrides the saved difficulty (test players only).</summary>
         public static AI.Difficulty? Difficulty { get; private set; }
+        /// <summary>-tr-pedal races with Auto Go off whatever the saved setting (test players only).</summary>
+        public static bool ManualGas { get; private set; }
 
         public static void Apply()
         {
@@ -36,6 +39,7 @@ namespace TurboRush.Core
                 {
                     case "-tr-autopilot": Autopilot = true; break;
                     case "-tr-fast": Fast = true; break;
+                    case "-tr-pedal": ManualGas = true; break;
                     case "-tr-shots": ShotDir = next; break;
                     case "-tr-track": Track = next; break;
                     case "-tr-tag": Tag = next; break;

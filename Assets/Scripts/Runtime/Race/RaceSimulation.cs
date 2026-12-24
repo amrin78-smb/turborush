@@ -147,6 +147,7 @@ namespace TurboRush.Race
         public int LaneIndex;
         public float LaneCooldown;
         public float SteerScale = 1f;   // player sensitivity setting
+        public bool Coasting;           // player is off the gas pedal (Auto Go off): slows gently, never reverses
 
         public float SpeedKmh => Speed * 3.6f;
     }
@@ -275,17 +276,20 @@ namespace TurboRush.Race
         /// <summary>Longest simulation sub-step. Slow frames are split so jumps and contacts behave the same at any frame rate.</summary>
         public const float MaxSubStep = 1f / 60f;
 
-        /// <summary>Advances the race by dt seconds (clamped to 0.1 s, split into ≤ 1/60 s sub-steps). playerSteer is −1 (left) .. 1 (right).</summary>
-        public void Step(float dt, float playerSteer)
+        /// <summary>
+        /// Advances the race by dt seconds (clamped to 0.1 s, split into ≤ 1/60 s sub-steps). playerSteer is −1 (left) .. 1 (right).
+        /// playerThrottle is 1 with Auto Go on (or the gas pedal held) and 0 when the pedal is released (the car coasts down).
+        /// </summary>
+        public void Step(float dt, float playerSteer, float playerThrottle = 1f)
         {
             if (dt <= 0f) return;
             dt = Mathf.Min(dt, 0.1f);
             int n = Mathf.CeilToInt(dt / MaxSubStep - 1e-4f);
             float h = dt / Mathf.Max(1, n);
-            for (int i = 0; i < n; i++) SubStep(h, playerSteer);
+            for (int i = 0; i < n; i++) SubStep(h, playerSteer, Mathf.Clamp01(playerThrottle));
         }
 
-        private void SubStep(float dt, float playerSteer)
+        private void SubStep(float dt, float playerSteer, float playerThrottle)
         {
             Clock += dt;
             m_PlayerBumpCooldown -= dt;
@@ -299,8 +303,8 @@ namespace TurboRush.Race
                 float prevDistance = r.Distance;
                 bool wasShielded = r.Shielded;
                 float steer, target;
-                if (r.Autopilot) AIControl(r, player, out steer, out target);
-                else { steer = playerSteer; target = r.Tuning.MaxSpeed; }
+                if (r.Autopilot) { AIControl(r, player, out steer, out target); r.Coasting = false; }
+                else { steer = playerSteer; target = r.Tuning.MaxSpeed * playerThrottle; r.Coasting = playerThrottle < 0.5f; }
 
                 bool hit = RacerMotor.Step(r, Track, Tuning, steer, target, dt, out float impact);
                 if (hit && r.IsPlayer && m_PlayerBarrierCooldown <= 0f)
@@ -420,7 +424,8 @@ namespace TurboRush.Race
             r.GhostTimer = Mathf.Max(0f, r.GhostTimer - dt);
             r.LaneCooldown -= dt;
             r.OutsideTimer = r.Zone == SurfaceZone.Runoff ? r.OutsideTimer + dt : 0f;
-            r.StuckTimer = r.Speed < Tuning.stuckSpeed && !r.Airborne ? r.StuckTimer + dt : 0f;
+            // A player who let go of the gas pedal (Auto Go off) has stopped on purpose: no stuck-respawn.
+            r.StuckTimer = r.Speed < Tuning.stuckSpeed && !r.Airborne && !r.Coasting ? r.StuckTimer + dt : 0f;
             bool invalid = float.IsNaN(r.Distance) || float.IsInfinity(r.Distance) || float.IsNaN(r.Lateral) || float.IsInfinity(r.Lateral)
                            || float.IsNaN(r.Height) || float.IsInfinity(r.Height) || r.Height > 30f;
             if (invalid || r.OutsideTimer > Tuning.recoveryDelay || r.StuckTimer > Tuning.stuckDelay) Respawn(r);
@@ -677,7 +682,7 @@ namespace TurboRush.Race
                     float a = t.acceleration * Mathf.Lerp(1f, 0.3f, Mathf.Clamp01(r.Speed / Mathf.Max(1f, target)));
                     r.Speed = Mathf.Min(target, r.Speed + a * dt);
                 }
-                else r.Speed = Mathf.Max(target, r.Speed - tun.deceleration * dt);
+                else r.Speed = Mathf.Max(target, r.Speed - (r.Coasting ? tun.coastDeceleration : tun.deceleration) * dt);
             }
 
             r.Distance += r.Speed * dt;

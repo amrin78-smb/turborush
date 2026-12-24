@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0 (versionCode 12) — 2026-12-24: on-screen controls and Auto Go
+- **Steering buttons on screen**: big see-through ◀ ▶ buttons that light up while pressed. The touch areas are still the
+  big screen zones, so a slightly missed press still steers.
+- **Auto Go setting** (Settings → Auto Go, **ON** by default; old saves load as ON):
+  - **ON**: the car speeds up by itself, exactly as before. ◀ bottom-left, ▶ bottom-right.
+  - **OFF**: a gas pedal appears bottom-right and ◀ ▶ move bottom-left (left quarter / second quarter of the screen; the whole
+    right half is the pedal). Hold the pedal to go; let go and the car coasts down gently (3.5 m/s², no brake, never reverses).
+    Steering and the pedal work at the same time with two thumbs. A stopped car is not "stuck"-respawned while the pedal is up.
+  - Keyboard (desktop): Up/W is the pedal.
+- The first race in each mode shows a hint for its controls. The speed readout moves up above the bottom-right button.
+- Test players: `TR_PEDAL=1 Tools/autopilot.sh` races with Auto Go off and checks the pedal and the coast.
+
 ## 0.6.2 (versionCode 11) — 2026-12-23: textured scenery
 - **Ground**: a stronger grass detail texture (clumps, tufts, blade strokes, clover flecks) plus a second, large-scale
   sample of the same texture (new `_Macro` option in `TR_VertexLit`) that breaks up the 5 m tiling with ~80 m patches.

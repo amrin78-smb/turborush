@@ -33,6 +33,8 @@ namespace TurboRush.Race
         public RaceReward LastReward { get; private set; }
         public int RestartCount { get; private set; }
         public bool ShowSteerHint { get; private set; }
+        /// <summary>Auto Go off for this race: the gas pedal is on screen and the car only speeds up while it is held.</summary>
+        public bool ManualGas { get; private set; }
 
         public event Action RaceReset;
 
@@ -110,10 +112,12 @@ namespace TurboRush.Race
             Sim.PlayerShieldBlock += OnShieldBlock;
 
             m_Camera.Init(Sim, cfg.camera, q.farClip);
+            ManualGas = DebugArgs.ManualGas || !m_Services.Settings.autoAccelerate;
+            m_Input.Manual = ManualGas;
             UI = gameObject.AddComponent<RaceUI>();
             UI.Init(this, cfg.ui);
             m_Input.RegisterBlocker(UI.PauseButtonRect);
-            ShowSteerHint = !m_Services.Save.steerHintShown;
+            ShowSteerHint = ManualGas ? !m_Services.Save.pedalHintShown : !m_Services.Save.steerHintShown;
         }
 
         private void Start()
@@ -231,7 +235,7 @@ namespace TurboRush.Race
             }
             else if (GameStateMachine.SimulationRuns(s))
             {
-                Sim.Step(dt, m_Input.Steer);
+                Sim.Step(dt, m_Input.Steer, ManualGas ? m_Input.Throttle : 1f);
                 if (ShowSteerHint && s == GameState.Racing)
                 {
                     m_HintTimer -= dt;
@@ -265,7 +269,8 @@ namespace TurboRush.Race
         {
             ShowSteerHint = false;
             UI.SetSteerHint(false);
-            m_Services.Save.steerHintShown = true;
+            if (ManualGas) m_Services.Save.pedalHintShown = true;
+            else m_Services.Save.steerHintShown = true;
             m_Services.Persist();
         }
 

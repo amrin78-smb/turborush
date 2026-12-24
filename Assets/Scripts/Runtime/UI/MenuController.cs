@@ -419,6 +419,7 @@ namespace TurboRush.UI
             Row("steer", Icon.Steer, "Steering", () => { s.steeringSensitivity = Mathf.Min(1.4f, s.steeringSensitivity + 0.1f); Changed(); }, true,
                 () => { s.steeringSensitivity = Mathf.Max(0.6f, s.steeringSensitivity - 0.1f); Changed(); });
             Row("quality", Icon.Quality, "Graphics", () => { s.quality = (QualityChoice)(((int)s.quality + 1) % 4); Changed(); });
+            Row("autogo", Icon.Pedal, "Auto Go", () => { s.autoAccelerate = !s.autoAccelerate; Changed(); });
             m_Settings.SetActive(false);
         }
 
@@ -446,6 +447,7 @@ namespace TurboRush.UI
             Set("vibe", s.vibration, s.vibration ? "ON" : "OFF");
             Set("units", true, s.units == SpeedUnit.Kmh ? "km/h" : "mph");
             Set("quality", true, s.quality.ToString());
+            Set("autogo", s.autoAccelerate, s.autoAccelerate ? "ON" : "OFF");
             m_SettingValues["steer"].SetText("{0:1}", s.steeringSensitivity);
         }
     }

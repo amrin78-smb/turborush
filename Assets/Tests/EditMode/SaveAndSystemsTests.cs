@@ -97,6 +97,18 @@ namespace TurboRush.Tests
         }
 
         [Test]
+        public void AutoGoDefaultsOnForNewAndOldSaves()
+        {
+            Assert.IsTrue(new SaveData().settings.autoAccelerate, "new players get Auto Go");
+            SaveData old = SaveDataService.Parse("{\"version\":2,\"settings\":{\"music\":false,\"difficulty\":1}}", out _);
+            Assert.IsTrue(old.settings.autoAccelerate, "saves from 0.6.x and earlier (no field) keep Auto Go on");
+            Assert.IsFalse(old.pedalHintShown);
+            SaveData off = SaveDataService.Parse("{\"version\":2,\"settings\":{\"autoAccelerate\":false}}", out _);
+            Assert.IsFalse(off.settings.autoAccelerate, "the choice is remembered");
+            Assert.IsFalse(SaveDataService.Parse(JsonUtility.ToJson(off), out _).settings.autoAccelerate, "round-trips through JSON");
+        }
+
+        [Test]
         public void FutureVersionStillLoads()
         {
             LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("newer version"));
@@ -227,6 +239,27 @@ namespace TurboRush.Tests
             Assert.AreEqual(-1f, PlayerInputController.SteerFromScreenX(959, 1920));
             Assert.AreEqual(1f, PlayerInputController.SteerFromScreenX(960, 1920));
             Assert.AreEqual(1f, PlayerInputController.SteerFromScreenX(1900, 1920));
+        }
+
+        [Test]
+        public void AutoGoOnKeepsTheTwoSteeringHalves()
+        {
+            Assert.AreEqual(TouchZone.Left, PlayerInputController.ZoneAt(10, 1920, false));
+            Assert.AreEqual(TouchZone.Left, PlayerInputController.ZoneAt(959, 1920, false));
+            Assert.AreEqual(TouchZone.Right, PlayerInputController.ZoneAt(960, 1920, false));
+            Assert.AreEqual(TouchZone.Right, PlayerInputController.ZoneAt(1919, 1920, false));
+        }
+
+        [Test]
+        public void AutoGoOffPutsBothArrowsLeftAndThePedalRight()
+        {
+            Assert.AreEqual(TouchZone.Left, PlayerInputController.ZoneAt(10, 1920, true));
+            Assert.AreEqual(TouchZone.Left, PlayerInputController.ZoneAt(479, 1920, true));
+            Assert.AreEqual(TouchZone.Right, PlayerInputController.ZoneAt(480, 1920, true), "▶ sits in the second quarter");
+            Assert.AreEqual(TouchZone.Right, PlayerInputController.ZoneAt(959, 1920, true));
+            Assert.AreEqual(TouchZone.Pedal, PlayerInputController.ZoneAt(960, 1920, true), "the whole right half is the pedal");
+            Assert.AreEqual(TouchZone.Pedal, PlayerInputController.ZoneAt(1919, 1920, true));
+            Assert.AreEqual(TouchZone.Pedal, PlayerInputController.ZoneAt(2399, 2400, true), "20:9 phones");
         }
 
         [Test]

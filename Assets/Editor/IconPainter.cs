@@ -149,6 +149,14 @@ namespace TurboRush.EditorTools
                 };
                 case UI.Icon.Quality: return p => Union(Sub(Box(p, V(0.5f, 0.5f), V(0.36f, 0.3f), 0.06f), Box(p, V(0.5f, 0.5f), V(0.29f, 0.23f), 0.02f)),
                     Polygon(p, V(0.24f, 0.29f), V(0.42f, 0.56f), V(0.56f, 0.38f), V(0.64f, 0.48f), V(0.76f, 0.29f)), Circle(p, V(0.66f, 0.63f), 0.06f));
+                case UI.Icon.Pedal: return p =>
+                {
+                    // Gas pedal: a tall plate (a little wider at the top) with grip ridges cut across it, on a hinge.
+                    float plate = Polygon(p, V(0.27f, 0.2f), V(0.73f, 0.2f), V(0.77f, 0.92f), V(0.23f, 0.92f)) - 0.04f;
+                    float ridges = float.MaxValue;
+                    for (int k = 0; k < 5; k++) ridges = Mathf.Min(ridges, Box(p, V(0.5f, 0.33f + k * 0.13f), V(0.17f, 0.022f), 0.02f));
+                    return Union(Sub(plate, ridges), Box(p, V(0.5f, 0.08f), V(0.17f, 0.045f), 0.03f));
+                };
                 default: return p => Circle(p, V(0.5f, 0.5f), 0.4f);
             }
         }

@@ -51,6 +51,17 @@ Screenshots: `Docs/screenshots/` (contact sheet: `layout_contact_sheet.png`).
 **Pending physical-device validation.** No device was attached to the build machine.
 Second-launch regression, FPS, thermals, selected graphics API: follow `Docs/REDMI_A3_TEST_CHECKLIST.md` and record the results here.
 
+## 0.7.0 (versionCode 12), on-screen controls and Auto Go setting: release APK, 2026-12-24
+`Tools/verify_apk.sh` **PASS** (`Docs/validation/RC_0.7.0_release_apk.txt`): `arm64-v8a` + `armeabi-v7a`, PowerVR filter packaged,
+landscape, no INTERNET. Size 59,217,867 bytes · SHA-256 `18a5048c3cf623d11e250b1644d7e4220078140798a52a3f6d1441425c160461`.
+
+| Check | Result |
+|---|---|
+| EditMode / PlayMode tests | 73/73 (5 new: Auto Go save default/migration, touch zones ×2, pedal coast, default throttle) and 3/3 passed |
+| Linux autopilot, Auto Go on | Hilltop 1920×1080: PASS, 0 errors; arrows shown, no pedal (`Docs/screenshots/m13_controls_autogo_on.png`) |
+| Linux autopilot, Auto Go off (`TR_PEDAL=1`) | Desert 1920×1080 and 2400×1080 with 90 px insets: PASS, 0 errors; pedal shown; pedal released 2 s of race time → 118→95 and 93→70 km/h (coasts, never stops dead) (`m13_controls_pedal*.png`) |
+| Redmi A3: real touches (two thumbs: steer + pedal), button sizes, close and relaunch keeps the setting | **Pending physical-device validation** |
+
 ## 0.6.2 (versionCode 11), textured scenery: release APK, 2026-12-23
 `Tools/verify_apk.sh` **PASS** (`Docs/validation/RC_0.6.2_release_apk.txt`): `arm64-v8a` + `armeabi-v7a`, PowerVR filter packaged,
 landscape, no INTERNET. Size 59,209,829 bytes · SHA-256 `29526bd1a868a3d33b8fd1582daeadca9de6813370cfe4e9bdb3da45eb6ed973`.

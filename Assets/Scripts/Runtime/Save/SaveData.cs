@@ -20,6 +20,8 @@ namespace TurboRush.Save
         public QualityChoice quality = QualityChoice.Auto;
         [Tooltip("AI difficulty (Easy = the original 0.1–0.3 field). Saves without this field load as Normal.")]
         public AI.Difficulty difficulty = AI.Difficulty.Normal;
+        [Tooltip("On: the car speeds up by itself (the original game). Off: a gas pedal appears on screen. Saves without this field load as On.")]
+        public bool autoAccelerate = true;
     }
 
     [Serializable]
@@ -46,6 +48,7 @@ namespace TurboRush.Save
         public List<TrackRecord> records = new List<TrackRecord>();
         public SettingsData settings = new SettingsData();
         public bool steerHintShown;
+        public bool pedalHintShown;
         public int racesCompleted;
 
         // v1 field kept only so old files can be migrated (v1 stored sensitivity 0..10 and a single mph flag).

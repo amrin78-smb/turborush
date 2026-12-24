@@ -116,6 +116,10 @@ namespace TurboRush.Core
             race.Sim.PlayerTookOff += onTakeoff;
             race.Sim.PlayerLanded += onLanded;
             float targetLane = 2.5f;
+            Check(race.UI.ControlsVisible, "on-screen steering arrows shown");
+            Check(race.UI.PedalVisible == race.ManualGas, race.ManualGas ? "gas pedal shown (Auto Go off)" : "no gas pedal (Auto Go on)");
+            float coastFrom = -1f, coastClock = -1f;
+            bool coastDone = false;
             while (s.States.State == GameState.Racing && Time.realtimeSinceStartup - raceStart < 400f)
             {
                 float el = Time.realtimeSinceStartup - raceStart;
@@ -126,6 +130,22 @@ namespace TurboRush.Core
                 if (race.Sim.PowerUps.Seek(me, 1f, out float powerUpLane)) targetLane = powerUpLane; // drive for power-ups like a player would
                 float err = targetLane - race.Sim.Player.Lateral;
                 race.Input.Override = Mathf.Abs(err) > 0.8f ? Mathf.Sign(err) : 0f;
+                if (race.ManualGas)
+                {
+                    // Hold the pedal like a child would, but let go once for 2 s of race time (measured on the sim clock,
+                    // because the xvfb player runs far below real time): the car must coast down gently, not stop dead.
+                    bool coast = !coastDone && el > 11f && (coastClock < 0f || race.Sim.Clock - coastClock < 2f);
+                    race.Input.ThrottleOverride = coast ? 0f : 1f;
+                    if (coast && coastClock < 0f) { coastClock = race.Sim.Clock; coastFrom = me.Speed; }
+                    if (!coast && coastClock >= 0f && !coastDone)
+                    {
+                        coastDone = true;
+                        float simSecs = race.Sim.Clock - coastClock, drop = coastFrom - me.Speed;
+                        float expected = race.Sim.Tuning.coastDeceleration * simSecs;
+                        m_Report.AppendLine($"Pedal released {simSecs:0.00} s (race time): {coastFrom * 3.6f:0} → {me.Speed * 3.6f:0} km/h (coast alone: −{expected * 3.6f:0})");
+                        Check(drop > expected * 0.6f && me.Speed > 1f, "car coasts down gently (not stopped) with the pedal released");
+                    }
+                }
                 if (!shotRacing && el > 7f)
                 {
                     shotRacing = true;
@@ -183,6 +203,8 @@ namespace TurboRush.Core
                 yield return null;
             }
             race.Input.Override = float.NaN;
+            race.Input.ThrottleOverride = float.NaN;
+            if (race.ManualGas) Check(coastDone, "pedal release test ran");
             race.Sim.PlayerTookOff -= onTakeoff;
             race.Sim.PlayerLanded -= onLanded;
             if (race.Sim.Track.JumpCount > 0)

@@ -10,7 +10,7 @@ namespace TurboRush.UI
 {
     /// <summary>
     /// Race HUD (speed, position, lap, progress bar with every racer, pause button), countdown/lap/finish pop-ups,
-    /// first-race steering hint, pause menu and results screen. HUD numbers update only when they change and use
+    /// on-screen steering arrows (and the gas pedal when Auto Go is off), first-race hint, pause menu and results screen. HUD numbers update only when they change and use
     /// TMP SetText with numeric arguments (no per-frame string allocation).
     /// </summary>
     public sealed class RaceUI : MonoBehaviour
@@ -35,6 +35,11 @@ namespace TurboRush.UI
         private GameObject m_Results;
         private Button m_PauseButton;
         private RectTransform m_TurboChip, m_ShieldChip, m_TurboFill, m_ShieldFill;
+        private GameObject m_Controls;
+        private Image m_LeftPad, m_RightPad, m_PedalPad;
+        private bool m_Manual;
+        private static readonly Color PadIdle = new Color(0.05f, 0.1f, 0.25f, 0.42f);
+        private static readonly Color PadIconIdle = new Color(1f, 1f, 1f, 0.85f);
         private static readonly Color ShieldColor = new Color(0.35f, 0.8f, 1f);
 
         private int m_ShownSpeed = -1, m_ShownPos = -1, m_ShownLap = -1;
@@ -52,6 +57,7 @@ namespace TurboRush.UI
             m_Race = race;
             m_Skin = skin;
             m_Services = Services.Instance;
+            m_Manual = race.ManualGas;
             UIKit.Skin = skin;
             m_Safe = UIKit.Canvas("RaceCanvas", 10, out _);
             BuildHud();
@@ -138,11 +144,14 @@ namespace TurboRush.UI
             // Speed (bottom-right)
             Image spBg = UIKit.Panel(h, "SpeedPanel", m_Skin.panel);
             spBg.raycastTarget = false;
-            UIKit.Place(spBg.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(340, 170));
+            // Sits above the bottom-right control (▶ arrow, or the gas pedal when Auto Go is off).
+            UIKit.Place(spBg.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, m_Manual ? 350 : 290), new Vector2(340, 170));
             m_Speed = UIKit.Label(spBg.transform, "Speed", "0", 120, Color.white, TextAlignmentOptions.Right, true);
             UIKit.Place(m_Speed.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(225, 8), new Vector2(220, 150));
             m_Unit = UIKit.Label(spBg.transform, "Unit", "km/h", 40, m_Skin.accent, TextAlignmentOptions.Left, true);
             UIKit.Place(m_Unit.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(232, -30), new Vector2(110, 60));
+
+            BuildControls(h);
 
             // Centre pop-ups
             m_Center = UIKit.Label(h, "Center", "3", 300, Color.white, TextAlignmentOptions.Center, true);
@@ -158,6 +167,57 @@ namespace TurboRush.UI
 
             BuildHint(h);
         }
+
+        /// <summary>
+        /// Touch controls (display only: <see cref="TurboRush.Input.PlayerInputController"/> reads the touches, so a press anywhere in a
+        /// button's screen zone works). Auto Go on: ◀ bottom-left, ▶ bottom-right. Off: ◀ ▶ bottom-left, gas pedal bottom-right.
+        /// </summary>
+        private void BuildControls(Transform h)
+        {
+            m_Controls = UIKit.Rect(h, "Controls").gameObject;
+            var root = (RectTransform)m_Controls.transform;
+            UIKit.Stretch(root);
+            const float size = 230f;
+            m_LeftPad = Pad(root, "LeftButton", m_Skin.circle, Icon.ArrowLeft, size, size);
+            m_RightPad = Pad(root, "RightButton", m_Skin.circle, Icon.ArrowRight, size, size);
+            if (m_Manual)
+            {
+                // Centred in the two steering quarters of the screen.
+                UIKit.Place(m_LeftPad.rectTransform, new Vector2(0.125f, 0), new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(size, size));
+                UIKit.Place(m_RightPad.rectTransform, new Vector2(0.375f, 0), new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(size, size));
+                m_PedalPad = Pad(root, "GasPedal", m_Skin.rounded, Icon.Pedal, 240f, 310f);
+                UIKit.Place(m_PedalPad.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-50, 30), new Vector2(240, 310));
+            }
+            else
+            {
+                UIKit.Place(m_LeftPad.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(40, 40), new Vector2(size, size));
+                UIKit.Place(m_RightPad.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-40, 40), new Vector2(size, size));
+            }
+        }
+
+        private Image Pad(RectTransform root, string name, Sprite bgSprite, Icon icon, float w, float hgt)
+        {
+            Image bg = UIKit.Image(root, name, bgSprite, PadIdle);
+            Image ic = UIKit.Image(bg.transform, "Icon", m_Skin.Get(icon), PadIconIdle);
+            UIKit.Place(ic.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(w * 0.68f, hgt * 0.68f));
+            ic.preserveAspect = true;
+            return bg;
+        }
+
+        private void SetPad(Image pad, bool pressed)
+        {
+            if (pad == null) return;
+            Color c = pressed ? new Color(m_Skin.accent.r, m_Skin.accent.g, m_Skin.accent.b, 0.8f) : PadIdle;
+            if (pad.color != c)
+            {
+                pad.color = c;
+                pad.rectTransform.localScale = pressed ? new Vector3(0.93f, 0.93f, 1f) : Vector3.one;
+            }
+        }
+
+        /// <summary>Shown state of the on-screen controls (for the autopilot report).</summary>
+        public bool ControlsVisible => m_Controls != null && m_Controls.activeInHierarchy;
+        public bool PedalVisible => m_PedalPad != null && m_PedalPad.gameObject.activeInHierarchy;
 
         private RectTransform PowerUpChip(Transform h, string name, Icon icon, Color color, out RectTransform fill)
         {
@@ -184,19 +244,33 @@ namespace TurboRush.UI
             m_Hint = UIKit.Rect(h, "SteerHint").gameObject;
             var hr = (RectTransform)m_Hint.transform;
             UIKit.Stretch(hr);
-            for (int side = 0; side < 2; side++)
+            if (m_Manual)
             {
-                Image zone = UIKit.Image(hr, side == 0 ? "LeftZone" : "RightZone", m_Skin.rounded, new Color(1f, 1f, 1f, 0.12f));
-                zone.rectTransform.anchorMin = new Vector2(side == 0 ? 0f : 0.5f, 0f);
-                zone.rectTransform.anchorMax = new Vector2(side == 0 ? 0.5f : 1f, 0.55f);
-                zone.rectTransform.offsetMin = new Vector2(side == 0 ? 0 : 20, 190);
-                zone.rectTransform.offsetMax = new Vector2(side == 0 ? -20 : 0, 0);
-                Image arrow = UIKit.Image(zone.transform, "Arrow", m_Skin.Get(side == 0 ? Icon.ArrowLeft : Icon.ArrowRight), new Color(1f, 1f, 1f, 0.9f));
-                UIKit.Place(arrow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(170, 170));
+                HintZone(hr, "LeftZone", 0f, 0.25f, Icon.ArrowLeft);
+                HintZone(hr, "RightZone", 0.25f, 0.5f, Icon.ArrowRight);
+                HintZone(hr, "PedalZone", 0.5f, 1f, Icon.Pedal);
             }
-            TextMeshProUGUI t = UIKit.Label(hr, "Text", "Touch left or right to steer", 60, Color.white, TextAlignmentOptions.Center, true);
-            UIKit.Place(t.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 40), new Vector2(1400, 100));
+            else
+            {
+                HintZone(hr, "LeftZone", 0f, 0.5f, Icon.ArrowLeft);
+                HintZone(hr, "RightZone", 0.5f, 1f, Icon.ArrowRight);
+            }
+            string text = m_Manual ? "Hold the pedal to go, touch the arrows to steer" : "Touch left or right to steer";
+            TextMeshProUGUI t = UIKit.Label(hr, "Text", text, 60, Color.white, TextAlignmentOptions.Center, true);
+            UIKit.Place(t.rectTransform, new Vector2(0.5f, 0.55f), new Vector2(0.5f, 0f), new Vector2(0, 20), new Vector2(1600, 100));
             m_Hint.SetActive(false);
+        }
+
+        private void HintZone(RectTransform hr, string name, float x0, float x1, Icon icon)
+        {
+            Image zone = UIKit.Image(hr, name, m_Skin.rounded, new Color(1f, 1f, 1f, 0.12f));
+            zone.rectTransform.anchorMin = new Vector2(x0, 0f);
+            zone.rectTransform.anchorMax = new Vector2(x1, 0.55f);
+            zone.rectTransform.offsetMin = new Vector2(x0 > 0f ? 12 : 0, 300);
+            zone.rectTransform.offsetMax = new Vector2(x1 < 1f ? -12 : 0, 0);
+            Image arrow = UIKit.Image(zone.transform, "Icon", m_Skin.Get(icon), new Color(1f, 1f, 1f, 0.9f));
+            UIKit.Place(arrow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150, 150));
+            arrow.preserveAspect = true;
         }
 
         private void BuildPause()
@@ -248,6 +322,7 @@ namespace TurboRush.UI
             m_ShieldChip.gameObject.SetActive(false);
             m_Hud.SetActive(true);
             m_PauseButton.gameObject.SetActive(true);
+            m_Controls.SetActive(true);
             m_PauseOverlay.SetActive(false);
             m_Hint.SetActive(false);
             Refresh();
@@ -257,6 +332,7 @@ namespace TurboRush.UI
         {
             m_PauseOverlay.SetActive(to == GameState.Paused);
             m_PauseButton.gameObject.SetActive(to == GameState.Countdown || to == GameState.Racing);
+            m_Controls.SetActive(to == GameState.Countdown || to == GameState.Racing);
             if (to == GameState.Results) m_Hud.SetActive(false);
         }
 
@@ -291,6 +367,14 @@ namespace TurboRush.UI
             float x = 0f;
             Chip(m_TurboChip, m_TurboFill, p.Boosting, boost, ref x);
             Chip(m_ShieldChip, m_ShieldFill, p.Shielded, p.ShieldTimer / Mathf.Max(0.01f, tun.shieldSeconds), ref x);
+
+            TurboRush.Input.PlayerInputController input = m_Race.Input;
+            if (input != null && m_Controls.activeSelf)
+            {
+                SetPad(m_LeftPad, input.Steer < -0.5f);
+                SetPad(m_RightPad, input.Steer > 0.5f);
+                SetPad(m_PedalPad, input.PedalHeld);
+            }
         }
 
         private static void Chip(RectTransform chip, RectTransform fill, bool on, float left, ref float x)
@@ -354,7 +438,7 @@ namespace TurboRush.UI
             m_BannerPop.Play(1.0f);
         }
 
-                public void SetSteerHint(bool on) => m_Hint.SetActive(on);
+        public void SetSteerHint(bool on) => m_Hint.SetActive(on);
 
         public void ShowResults(RaceReward reward)
         {

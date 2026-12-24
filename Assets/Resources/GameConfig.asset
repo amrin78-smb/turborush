@@ -37,6 +37,7 @@ MonoBehaviour:
     cornerDrift: 0.05
     lowSpeedSteerScale: 0.55
     deceleration: 9
+    coastDeceleration: 3.5
     carLength: 4.3
     carWidth: 2
     shoulderSpeedFactor: 0.72

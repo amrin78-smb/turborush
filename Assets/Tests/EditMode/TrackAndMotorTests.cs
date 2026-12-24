@@ -116,6 +116,42 @@ namespace TurboRush.Tests
         }
 
         [Test]
+        public void GasPedalReleasedCoastsDownGentlyAndNeverReverses()
+        {
+            RaceSimulation sim = TestTracks.Sim(1, tuning: new RaceTuning { racerCount = 1, cornerDrift = 0f, slopeSpeedEffect = 0f });
+            for (int i = 0; i < 60 * 3; i++) sim.Step(1f / 60f, 0f, 1f); // pedal held
+            float held = sim.Player.Speed;
+            Assert.Greater(held, 20f, "holding the pedal speeds the car up");
+            float last = held;
+            for (int i = 0; i < 60 * 2; i++)
+            {
+                sim.Step(1f / 60f, 0f, 0f); // pedal released
+                Assert.LessOrEqual(sim.Player.Speed, last + 1e-4f, "released: never speeds up");
+                Assert.LessOrEqual(last - sim.Player.Speed, sim.Tuning.coastDeceleration / 60f + 1e-3f, "a gentle coast, not a brake");
+                last = sim.Player.Speed;
+            }
+            Assert.AreEqual(held - 2f * sim.Tuning.coastDeceleration, sim.Player.Speed, 0.2f);
+            Assert.IsTrue(sim.Player.Coasting);
+            for (int i = 0; i < 60 * 30; i++) sim.Step(1f / 60f, 0f, 0f);
+            Assert.AreEqual(0f, sim.Player.Speed, 1e-4f, "stops in the end, never goes backwards");
+            Assert.AreEqual(0, sim.Player.RespawnCount, "stopping on purpose is not 'stuck' (no respawn)");
+            float d = sim.Player.Distance;
+            sim.Step(0.1f, 0f, 1f);
+            Assert.Greater(sim.Player.Distance, d - 1e-4f);
+            Assert.Greater(sim.Player.Speed, 0f, "pressing again pulls away");
+            Assert.IsFalse(sim.Player.Coasting);
+        }
+
+        [Test]
+        public void DefaultThrottleIsAutoGo()
+        {
+            RaceSimulation a = TestTracks.Sim(1, tuning: new RaceTuning { racerCount = 1 });
+            RaceSimulation b = TestTracks.Sim(1, tuning: new RaceTuning { racerCount = 1 });
+            for (int i = 0; i < 300; i++) { a.Step(1f / 60f, 0.3f); b.Step(1f / 60f, 0.3f, 1f); }
+            Assert.AreEqual(a.Player.Distance, b.Player.Distance, 1e-5f, "Auto Go on behaves exactly as before");
+        }
+
+        [Test]
         public void SteeringIsBoundedAndReturnsToNeutral()
         {
             RaceSimulation sim = TestTracks.Sim(1);

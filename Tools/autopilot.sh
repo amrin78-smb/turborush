@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Automated play-through on the Linux test player at one or more resolutions.
 # Usage: Tools/autopilot.sh [WxH[:inset] ...]   e.g. Tools/autopilot.sh 1920x1080 2400x1080:90 1920x1200 2048x1536
-# Extra env: TR_TRACK=<id>, TR_FAST=1 (jump near the finish), TR_DIFFICULTY=Easy|Normal|Hard, SKIP_BUILD=1
+# Extra env: TR_TRACK=<id>, TR_FAST=1 (jump near the finish), TR_DIFFICULTY=Easy|Normal|Hard, TR_PEDAL=1 (Auto Go off), SKIP_BUILD=1
 set -u
 cd "$(dirname "$0")/.."
 [ "${SKIP_BUILD:-0}" = 1 ] || Tools/build_linux.sh || exit 1
@@ -14,6 +14,7 @@ for R in "${RES[@]}"; do
   ARGS=(-tr-autopilot -tr-shots "$OUT" -tr-tag "$TAG" -tr-safe-inset "$INSET")
   [ -n "${TR_TRACK:-}" ] && ARGS+=(-tr-track "$TR_TRACK")
   [ "${TR_FAST:-0}" = 1 ] && ARGS+=(-tr-fast)
+  [ "${TR_PEDAL:-0}" = 1 ] && ARGS+=(-tr-pedal)
   [ -n "${TR_QUALITY:-}" ] && ARGS+=(-tr-quality "$TR_QUALITY")
   [ -n "${TR_DIFFICULTY:-}" ] && ARGS+=(-tr-difficulty "$TR_DIFFICULTY")
   rm -rf "$HOME/.config/unity3d/Nocvault/Turbo Rush 3D/turborush_save.json"*

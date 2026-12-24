@@ -23,6 +23,8 @@ namespace TurboRush.Race
         [Tooltip("Steering scale at zero speed (scales up to 1 at top speed).")]
         public float lowSpeedSteerScale = 0.55f;
         public float deceleration = 9f;
+        [Tooltip("Gentle slow-down when the player lets go of the gas pedal (Auto Go off), m/s².")]
+        public float coastDeceleration = 3.5f;
         public float carLength = 4.3f;
         public float carWidth = 2f;
 
